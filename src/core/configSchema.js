@@ -135,6 +135,9 @@ const SCHEMA = [
   { path: 'invites.minAge', type: 'int', default: 0, min: 0, max: 365, description: 'Accounts younger than N days count as fake invites (0 = off).', example: 3, usedBy: 'invites.onJoin' },
   { path: 'invites.blacklist', type: 'array', itemType: 'id', default: [], description: 'Inviter IDs ignored.', example: [], usedBy: 'invites.onJoin' },
   { path: 'invites.ranks', type: 'array', default: [], description: 'Reward roles [{ role, count }].', example: [], usedBy: 'invites.applyRanks' },
+  { path: 'invites.countBots', type: 'bool', default: false, description: 'Count bot accounts toward invites.', example: false, usedBy: 'invites.recordJoinInDb' },
+  { path: 'invites.countRejoins', type: 'bool', default: false, description: 'Count returning members as fresh invites.', example: false, usedBy: 'invites.recordJoinInDb' },
+  { path: 'invites.countFake', type: 'bool', default: false, description: 'Count young accounts as valid invites instead of fake.', example: false, usedBy: 'invites.recordJoinInDb' },
 
   // Moderation defaults
   { path: 'moderation.defaultReason', type: 'string', default: 'No reason provided', max: 300, description: 'Default reason when none is given.', example: 'Rule violation', usedBy: '/ban, /kick, /warn' },

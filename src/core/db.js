@@ -56,6 +56,11 @@ CREATE TABLE IF NOT EXISTS invite_members (
   PRIMARY KEY (guild_id, member_id)
 );
 CREATE INDEX IF NOT EXISTS idx_invite_members_inviter ON invite_members (guild_id, inviter_id);
+CREATE TABLE IF NOT EXISTS invite_codes (
+  guild_id TEXT NOT NULL, code TEXT NOT NULL, uses INTEGER NOT NULL DEFAULT 0,
+  inviter_id TEXT, max_uses INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL,
+  PRIMARY KEY (guild_id, code)
+);
 CREATE TABLE IF NOT EXISTS highlights (
   guild_id TEXT NOT NULL, user_id TEXT NOT NULL, word TEXT NOT NULL,
   PRIMARY KEY (guild_id, user_id, word)
@@ -90,6 +95,7 @@ CREATE TABLE IF NOT EXISTS verified_users (
 `);
 
 try { db.exec('ALTER TABLE giveaways ADD COLUMN embed_cfg TEXT'); } catch {}
+try { db.exec('ALTER TABLE invite_members ADD COLUMN young INTEGER NOT NULL DEFAULT 0'); } catch {}
 
 // ---- Per-server settings: any JSON value under a string key ----
 const _get = db.prepare('SELECT value FROM settings WHERE guild_id = ? AND key = ?');

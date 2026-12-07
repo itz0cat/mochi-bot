@@ -189,6 +189,9 @@ The Master Configuration system lets you export, validate, diff, import, backup,
 | `invites.minAge` | `int` | `0` | 0 .. 365 | Accounts younger than N days count as fake invites (0 = off). (invites.onJoin) | `3` |
 | `invites.blacklist` | `array` | `[]` | array | Inviter IDs ignored. (invites.onJoin) | `[]` |
 | `invites.ranks` | `array` | `[]` | array | Reward roles [{ role, count }]. (invites.applyRanks) | `[]` |
+| `invites.countBots` | `bool` | `false` | `true` / `false` | Count bot accounts toward invites. (invites.recordJoinInDb) | `false` |
+| `invites.countRejoins` | `bool` | `false` | `true` / `false` | Count returning members as fresh invites. (invites.recordJoinInDb) | `false` |
+| `invites.countFake` | `bool` | `false` | `true` / `false` | Count young accounts as valid invites instead of fake. (invites.recordJoinInDb) | `false` |
 
 ### `moderation`
 | Key | Type | Default | Allowed values | What it does | Example |

@@ -167,7 +167,10 @@
     "log": true,
     "minAge": 3,
     "blacklist": [],
-    "ranks": []
+    "ranks": [],
+    "countBots": false,
+    "countRejoins": false,
+    "countFake": false
   },
   "moderation": {
     "defaultReason": "Rule violation",

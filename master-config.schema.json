@@ -636,6 +636,18 @@
         "ranks": {
           "type": "array",
           "description": "Reward roles [{ role, count }]."
+        },
+        "countBots": {
+          "type": "boolean",
+          "description": "Count bot accounts toward invites."
+        },
+        "countRejoins": {
+          "type": "boolean",
+          "description": "Count returning members as fresh invites."
+        },
+        "countFake": {
+          "type": "boolean",
+          "description": "Count young accounts as valid invites instead of fake."
         }
       }
     },

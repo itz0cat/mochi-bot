@@ -1,8 +1,11 @@
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, PermissionFlagsBits: P } = require('discord.js');
 const { UserError } = require('../core/context');
-const { chunk, ts } = require('../core/util');
+const { chunk, ts, ID_RE } = require('../core/util');
 const { paginate } = require('../core/pager');
-const { db } = require('../core/db');
+const { db, kv } = require('../core/db');
+const { owners } = require('../config');
 const I = require('../core/invites');
+const invitesImport = require('../components/invitesImport');
 const theme = require('../core/theme');
 const ui = require('../core/ui');
 
@@ -63,10 +66,113 @@ module.exports = {
         if (!v?.code) throw new UserError('No vanity link', 'This server does not have a vanity URL.');
         await ctx.reply(ui.card({ icon: '✨', title: `discord.gg/${v.code}`, desc: `Used **${v.uses}** times.`, color: COLOR }));
       }) },
-      adm('sync', null, 'Refresh my list of invite links', [], async (ctx) => {
-        const map = await I.snapshot(ctx.guild);
-        if (!map) throw new UserError('I cannot see invites', 'I need the **Manage Server** permission to track invites.', 'Give me Manage Server, then run this again.');
-        await ctx.reply(ui.ok('Invite links refreshed', `Tracking **${map.size}** links.`));
+      adm('sync', null, 'Import existing invite uses as bonus (once per server)', [{ name: 'confirm', type: 'bool', description: 'Set true to add existing invite uses as bonus' }], async (ctx) => {
+        const snap = await I.snapshot(ctx.guild);
+        if (!snap) throw new UserError('I cannot see invites', 'I need the **Manage Server** permission to track invites.', 'Give me Manage Server, then run this again.');
+        if (!ctx.bool('confirm')) {
+          return ctx.reply(ui.info('Invite cache refreshed', `Tracking **${snap.map.size}** links.\n\nTo import existing invite uses as bonus invites, run \`/invites sync confirm:true\`.\n-# Note: Discord does not expose past leaves, so synced counts reflect total historical uses.`, { guild: ctx.guild }));
+        }
+        if (kv.get(ctx.guild.id, 'invites_synced_v1', false)) {
+          throw new UserError('Already synced', 'Existing invite uses were already imported once for this server.', 'Use /invites import to adjust counts manually.');
+        }
+        const byInviter = new Map();
+        for (const info of snap.map.values()) {
+          if (!info.inviterId || !info.uses) continue;
+          byInviter.set(info.inviterId, (byInviter.get(info.inviterId) || 0) + info.uses);
+        }
+        for (const [uid, uses] of byInviter) I.bump(ctx.guild.id, uid, 'bonus', uses);
+        kv.set(ctx.guild.id, 'invites_synced_v1', true);
+        await ctx.reply(ui.ok('Invite history synced', `Added existing invite uses as bonus for **${byInviter.size}** inviter(s).\n-# Note: past leaves cannot be known retroactively.`, { guild: ctx.guild }));
+      }),
+      adm('import', null, 'Import invite counts from CSV or JSON (user_id,count)', [{ name: 'file', type: 'file', required: true, description: 'CSV or JSON file (max 256 KB)' }], async (ctx) => {
+        if (!ctx.me.permissions.has(P.Administrator)) throw new UserError('Administrator required', 'Only server administrators can import invite counts.');
+        const file = ctx.interaction?.options?.getAttachment?.('file') || ctx.message?.attachments?.first();
+        if (!file) throw new UserError('Missing file', 'Attach a `.csv` or `.json` file.');
+        if (file.size > 262_144) throw new UserError('File too large', 'Import file must be 256 KB or smaller.');
+        const res = await fetch(file.url).catch(() => null);
+        if (!res || !res.ok) throw new UserError('Download failed', 'Could not download the uploaded file.');
+        const raw = await res.text();
+        const entries = [];
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            for (const row of parsed) {
+              const uid = String(row.user_id || row.userId || row.id || '').trim();
+              const cnt = Number(row.count ?? row.invites ?? row.total);
+              if (ID_RE.test(uid) && Number.isFinite(cnt)) entries.push({ userId: uid, targetTotal: Math.trunc(cnt) });
+            }
+          } else if (parsed && typeof parsed === 'object') {
+            for (const [k, v] of Object.entries(parsed)) {
+              if (ID_RE.test(k) && Number.isFinite(Number(v))) entries.push({ userId: k, targetTotal: Math.trunc(Number(v)) });
+            }
+          }
+        } catch {
+          for (const line of raw.split(/\r?\n/)) {
+            const clean = line.trim();
+            if (!clean || /^user_?id/i.test(clean)) continue;
+            const [uidRaw, cntRaw] = clean.split(/[,;\t]/).map((s) => s.trim().replace(/^"|"$/g, ''));
+            if (ID_RE.test(uidRaw || '') && Number.isFinite(Number(cntRaw))) {
+              entries.push({ userId: uidRaw, targetTotal: Math.trunc(Number(cntRaw)) });
+            }
+          }
+        }
+        if (!entries.length) throw new UserError('No valid rows found', 'Expected `user_id,count` CSV lines or JSON with valid Discord user IDs.');
+        const items = entries.map((e) => {
+          const cur = I.statsOf(ctx.guild.id, e.userId).total;
+          return { userId: e.userId, targetTotal: e.targetTotal, curTotal: cur, delta: e.targetTotal - cur };
+        });
+        const jobId = invitesImport.createPending(ctx.guild.id, ctx.author.id, items);
+        const preview = items.slice(0, 10).map((x) => `• <@${x.userId}>: **${x.curTotal}** → **${x.targetTotal}** (${x.delta >= 0 ? `+${x.delta}` : x.delta})`).join('\n');
+        const row = new ActionRowBuilder().addComponents(
+          new ButtonBuilder().setCustomId(`invites_import:confirm:${jobId}`).setLabel(`Confirm Import (${items.length})`).setStyle(ButtonStyle.Success)
+        );
+        await ctx.reply({
+          embeds: [ui.info('Invite Import Preview', `${preview}${items.length > 10 ? `\n...and **${items.length - 10}** more.` : ''}`, { guild: ctx.guild })],
+          components: [row],
+        }, { ephemeral: true });
+      }),
+      adm('compare', null, 'Compare Kat top 10 inviters against a pasted list', [{ name: 'list', type: 'string', required: true, rest: true, description: 'Paste lines like "user_id,count" or "@user 12"' }], async (ctx) => {
+        const pasted = ctx.str('list');
+        const other = new Map();
+        for (const line of pasted.split(/\r?\n|;/)) {
+          const m = line.match(/(\d{15,22})\D+(-?\d+)/);
+          if (m) other.set(m[1], Number(m[2]));
+        }
+        const top = db.prepare('SELECT user_id, (regular + bonus - leaves - fake) AS total FROM invite_stats WHERE guild_id = ? ORDER BY total DESC LIMIT 10').all(ctx.guild.id);
+        const lines = top.length
+          ? top.map((r, i) => `**${i + 1}.** <@${r.user_id}> — Kat: **${r.total}** | Pasted: **${other.has(r.user_id) ? other.get(r.user_id) : 'n/a'}**`)
+          : ['No invite stats recorded yet.'];
+        await ctx.reply(ui.card({ icon: '📊', title: 'Invite Comparison (Top 10)', desc: lines.join('\n'), token: 'soft', guild: ctx.guild }));
+      }),
+      adm('status', null, 'Check invite tracking health in this server', [], async (ctx) => {
+        const hasPerm = ctx.guild.members.me?.permissions.has(P.ManageGuild);
+        const cached = I.cache.get(ctx.guild.id)?.size ?? 0;
+        const lastSnap = I.lastSnapshotAt.get(ctx.guild.id);
+        const totalJoins = db.prepare('SELECT COUNT(*) AS n FROM invite_members WHERE guild_id = ?').get(ctx.guild.id).n;
+        const unknownJoins = db.prepare('SELECT COUNT(*) AS n FROM invite_members WHERE guild_id = ? AND inviter_id IS NULL').get(ctx.guild.id).n;
+        await ctx.reply(ui.card({
+          icon: '🩺',
+          title: 'Invite Tracker Status',
+          token: hasPerm ? 'soft' : 'warn',
+          guild: ctx.guild,
+          desc: ui.kv([
+            ['Manage Server permission', hasPerm ? '✅ Yes' : '❌ Missing (tracking paused)'],
+            ['Cached invites', cached],
+            ['Last snapshot', lastSnap ? ts(lastSnap) : 'Not yet'],
+            ['Tracked joins', totalJoins],
+            ['Unknown-source joins', unknownJoins],
+          ]),
+        }));
+      }),
+      adm('debug', null, 'Show last 10 join attributions (owner only)', [], async (ctx) => {
+        if (ctx.guild.ownerId !== ctx.author.id && !owners.includes(ctx.author.id)) {
+          throw new UserError('Owner only', 'Only the server owner or bot owner can run `/invites debug`.');
+        }
+        const rows = db.prepare('SELECT * FROM invite_members WHERE guild_id = ? ORDER BY joined_at DESC LIMIT 10').all(ctx.guild.id);
+        const lines = rows.length
+          ? rows.map((r) => `• <@${r.member_id}> | code: \`${r.code || 'none'}\` | inviter: ${r.inviter_id ? `<@${r.inviter_id}>` : 'unknown'} | fake: **${r.fake ? 'yes' : 'no'}** (${r.young ? 'young' : r.fake ? 'rejoin' : 'normal'})`)
+          : ['No join records yet.'];
+        await ctx.reply(ui.card({ icon: '🔍', title: 'Last 10 Join Attributions', desc: lines.join('\n'), token: 'primary', guild: ctx.guild }), { ephemeral: true });
       }),
       adm('settings', null, 'See invite tracker settings', [], async (ctx) => {
         const c = I.cfg(ctx.guild.id);

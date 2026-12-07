@@ -50,6 +50,6 @@ module.exports = {
     }
 
     scheduler.start(client);
-    for (const g of client.guilds.cache.values()) await invites.snapshot(g).catch(() => {});
+    for (const g of client.guilds.cache.values()) await invites.snapshot(g, { diffOffline: true }).catch(() => {});
   },
 };

@@ -6,7 +6,11 @@ module.exports = {
   async run(client, invite) {
     if (!invite.guild) return;
     const map = invites.cache.get(invite.guild.id) || new Map();
-    map.set(invite.code, invite.uses ?? 0);
+    map.set(invite.code, {
+      uses: invite.uses ?? 0,
+      inviterId: invite.inviterId ?? null,
+      maxUses: invite.maxUses ?? 0,
+    });
     invites.cache.set(invite.guild.id, map);
   },
 };
