@@ -5,6 +5,8 @@ const T = require('./tickets');
 const G = require('./giveaways');
 const V = require('./verification');
 const A = require('./automod');
+const I = require('./invites');
+const logger = require('./logger');
 const subverify = require('./subverify');
 
 function exportConfig(guildId) {
@@ -17,11 +19,15 @@ function exportConfig(guildId) {
     events: G.cfg(guildId),
     verification: V.cfg(guildId),
     automod: A.cfg(guildId),
+    invites: I.cfg(guildId),
     subverify: subverify.cfg(guildId),
-    logging: kv.get(guildId, 'logging', {}),
+    logs: logger.config(guildId),
+    modlog: kv.get(guildId, 'modlog', null),
+    stickyRoles: kv.get(guildId, 'sticky', []),
     stickies: kv.get(guildId, 'stickies', {}),
     autoresponders: kv.get(guildId, 'autoresponders', []),
     customcmds: kv.get(guildId, 'customcmds', {}),
+    hlblocks: kv.get(guildId, 'hlblocks', {}),
     disabled: kv.get(guildId, 'disabled', []),
   };
 }
@@ -81,13 +87,27 @@ function importConfig(guildId, raw) {
     A.save(guildId, mergeDeep(A.cfg(guildId), data.automod));
     applied.push('automod');
   }
+  if (data.invites && typeof data.invites === 'object') {
+    I.saveCfg(guildId, mergeDeep(I.cfg(guildId), data.invites));
+    applied.push('invites');
+  }
   if (data.subverify && typeof data.subverify === 'object') {
     subverify.setCfg(guildId, mergeDeep(subverify.cfg(guildId), data.subverify));
     applied.push('subverify');
   }
-  if (data.logging && typeof data.logging === 'object') {
-    kv.set(guildId, 'logging', mergeDeep(kv.get(guildId, 'logging', {}), data.logging));
-    applied.push('logging');
+  const logsPatch = data.logs || data.logging;
+  if (logsPatch && typeof logsPatch === 'object') {
+    kv.set(guildId, 'logs', mergeDeep(logger.config(guildId), logsPatch));
+    applied.push('logs');
+  }
+  if (data.modlog !== undefined) {
+    if (data.modlog) kv.set(guildId, 'modlog', data.modlog);
+    else kv.del(guildId, 'modlog');
+    applied.push('modlog');
+  }
+  if (Array.isArray(data.stickyRoles)) {
+    kv.set(guildId, 'sticky', data.stickyRoles);
+    applied.push('stickyRoles');
   }
   if (data.stickies && typeof data.stickies === 'object') {
     kv.set(guildId, 'stickies', data.stickies);
@@ -100,6 +120,10 @@ function importConfig(guildId, raw) {
   if (data.customcmds && typeof data.customcmds === 'object') {
     kv.set(guildId, 'customcmds', data.customcmds);
     applied.push('customcmds');
+  }
+  if (data.hlblocks && typeof data.hlblocks === 'object') {
+    kv.set(guildId, 'hlblocks', data.hlblocks);
+    applied.push('hlblocks');
   }
   if (Array.isArray(data.disabled)) {
     kv.set(guildId, 'disabled', data.disabled);

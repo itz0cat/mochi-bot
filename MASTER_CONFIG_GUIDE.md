@@ -136,6 +136,15 @@ Every top-level key is **optional**. Only include the sections you want to confi
       "trusted": ["TRUSTED_ADMIN_USER_ID"]
     }
   },
+  "invites": {
+    "channel": "INVITE_LOG_CHANNEL_ID_OR_NULL",
+    "log": true,
+    "minAge": 3,
+    "ranks": [
+      { "role": "ROLE_ID", "count": 5 }
+    ],
+    "blacklist": ["USER_ID"]
+  },
   "subverify": {
     "enabled": true,
     "channelId": "CHANNEL_ID",
@@ -143,9 +152,21 @@ Every top-level key is **optional**. Only include the sections you want to confi
     "ytChannel": "Itz0Cat",
     "sticky": true
   },
-  "logging": {
-    "default": "LOG_CHANNEL_ID",
-    "ignoredChannels": ["CHANNEL_ID"]
+  "logs": {
+    "channel": "DEFAULT_LOG_CHANNEL_ID",
+    "categories": {
+      "message": "CHANNEL_ID",
+      "member": "CHANNEL_ID",
+      "mod": "CHANNEL_ID",
+      "server": "CHANNEL_ID",
+      "voice": "CHANNEL_ID"
+    },
+    "ignored": ["CHANNEL_ID"]
+  },
+  "modlog": "MODLOG_CHANNEL_ID_OR_NULL",
+  "stickyRoles": ["ROLE_ID"],
+  "stickies": {
+    "CHANNEL_ID": { "text": "Sticky message text" }
   },
   "autoresponders": [
     { "trigger": "ip", "response": "Server IP: play.example.com", "mode": "exact" }
