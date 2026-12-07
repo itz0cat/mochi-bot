@@ -119,7 +119,7 @@ module.exports = {
         A.update(ctx.guild.id, (c) => { c.verify.role = role.id; });
         await ch.send({
           embeds: [ui.card({ icon: '✅', title: 'Verify to join the server', desc: 'Press the button below to prove you are human and unlock the server.', token: 'soft', guild: ctx.guild })],
-          components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('verify:go').setLabel('Verify me').setEmoji('🐾').setStyle(ButtonStyle.Success))],
+          components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('verify:go').setLabel('Verify me').setEmoji('✅').setStyle(ButtonStyle.Success))],
         });
         await ctx.reply(ui.ok('Verification is ready', `Pressing the button gives ${role}.`, `Last step: make your channels visible only to ${role.name} in the channel permissions.`), { ephemeral: true });
       }, { botPerms: ['ManageRoles', 'SendMessages'] }),

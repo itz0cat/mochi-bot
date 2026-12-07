@@ -90,11 +90,11 @@ async function prefixCommand(client, message) {
       ],
     });
     const row = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setLabel(`Invite ${client.user.username}`).setEmoji('🐾').setStyle(ButtonStyle.Link).setURL(inviteUrl)
+      new ButtonBuilder().setLabel(`Invite ${client.user.username}`).setStyle(ButtonStyle.Link).setURL(inviteUrl)
     );
     return message.reply({
       embeds: [ui.card({
-        icon: '🐾',
+        icon: '',
         title: `Hey there, ${message.author.username}!`,
         desc: [
           `I'm **${client.user.username}** — your all-in-one bot for **Events & Giveaways**, **Tickets**, **OAuth2 Verification**, and **Anti-Nuke / AutoMod**!`,

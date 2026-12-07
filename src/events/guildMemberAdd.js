@@ -30,7 +30,7 @@ module.exports = {
       const ch = guild.channels.cache.get(w.channel);
       if (ch?.isTextBased()) {
         await ch.send({
-          embeds: [ui.card({ icon: '🐾', desc: fillTemplate(w.message, { user: member.user, guild }), token: 'primary', guild, thumb: member.user.displayAvatarURL() })],
+          embeds: [ui.card({ icon: '', desc: fillTemplate(w.message, { user: member.user, guild }), token: 'primary', guild, thumb: member.user.displayAvatarURL() })],
           allowedMentions: { users: [member.id] },
         }).catch(() => {});
       }

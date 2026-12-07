@@ -148,7 +148,7 @@ function navComponents(sid, s, member) {
 function renderHome(client, sid, s, member) {
   const t = theme.get(s.guildId);
   const embed = ui.card({
-    icon: '🐾',
+    icon: '',
     title: `${client.user.username} Help`,
     desc: [
       `Use slash commands (\`/help\`) or prefix (\`${s.prefix}help\`).`,

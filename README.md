@@ -1,4 +1,4 @@
-# Kat: an all-in-one Discord bot 🐾
+# Kat: an all-in-one Discord bot
 
 245 commands across 80 top-level slash groups: moderation, interactive ticket wizards (multi-category dropdowns & custom forms), events & giveaways (with message/voice/invite requirements and custom JSON embeds), invite tracker, OAuth2 verification, YouTube screenshot verification, automod & anti-nuke wizards, per-server themes, logs, highlights, config, utility, and Master Config presets. Works with slash commands (`/help`) and a prefix (`.help`).
 
