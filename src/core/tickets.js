@@ -5,10 +5,18 @@ const { db, kv } = require('./db');
 const { UserError } = require('./context');
 const { can } = require('./perms');
 const { ts, truncate } = require('./util');
+const { buildCustomEmbed } = require('./embedUtil');
 const ui = require('./ui');
 
 const COLOR = ui.colors.sky;
-const defaults = { staffRole: null, category: null, logChannel: null, panelChannel: null, blacklist: [], max: 1 };
+const defaults = {
+  staffRole: null, category: null, logChannel: null, panelChannel: null,
+  blacklist: [], max: 1, panelEmbed: null, openEmbed: null,
+  channelPrefix: 'ticket-', formEnabled: true,
+  formTitle: 'Open a ticket',
+  formQuestions: [{ label: 'What do you need help with?', placeholder: 'Describe your issue...', style: 'paragraph', required: false }],
+  buttonLabel: 'Create ticket', buttonEmoji: '🎫', buttonStyle: ButtonStyle.Primary,
+};
 const cfg = (gid) => kv.obj(gid, 'ticket', defaults);
 const saveCfg = (gid, patch) => kv.set(gid, 'ticket', { ...cfg(gid), ...patch });
 
@@ -20,15 +28,29 @@ const setClaim = (id, userId) => db.prepare('UPDATE tickets SET claimed_by = ? W
 
 const isStaff = (member, c) => Boolean(member && ((c.staffRole && member.roles.cache.has(c.staffRole)) || can(member, ['ManageChannels'])));
 
-function panelMessage(title, description) {
-  const embed = ui.card({
-    icon: '🎫', title: title || 'Need help?', color: COLOR,
-    desc: description || 'Press the button below and a private channel will open just for you and our staff.',
-    hint: 'One open ticket at a time, please.',
-  });
-  const row = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId('ticket:open').setLabel('Create ticket').setEmoji('🎫').setStyle(ButtonStyle.Primary)
-  );
+function panelMessage(title, description, guildId = null) {
+  const c = guildId ? cfg(guildId) : defaults;
+  let embed;
+  if (c.panelEmbed && !title && !description) {
+    embed = buildCustomEmbed(c.panelEmbed, {
+      title: '🎫 Need help?',
+      description: 'Press the button below and a private channel will open just for you and our staff.',
+      color: COLOR,
+      footer: 'One open ticket at a time, please.',
+    });
+  } else {
+    embed = ui.card({
+      icon: '🎫', title: title || 'Need help?', color: COLOR,
+      desc: description || 'Press the button below and a private channel will open just for you and our staff.',
+      hint: 'One open ticket at a time, please.',
+    });
+  }
+  const btn = new ButtonBuilder()
+    .setCustomId('ticket:open')
+    .setLabel(c.buttonLabel || 'Create ticket')
+    .setStyle(c.buttonStyle || ButtonStyle.Primary);
+  if (c.buttonEmoji) btn.setEmoji(c.buttonEmoji);
+  const row = new ActionRowBuilder().addComponents(btn);
   return { embeds: [embed], components: [row] };
 }
 
@@ -69,8 +91,9 @@ async function openTicket(client, guild, user, reason) {
   ];
   if (c.staffRole && guild.roles.cache.has(c.staffRole)) overwrites.push({ id: c.staffRole, allow: [...base, P.ManageMessages] });
 
+  const prefix = (c.channelPrefix || 'ticket-').toLowerCase().replace(/[^a-z0-9-_]/g, '').slice(0, 20) || 'ticket-';
   const channel = await guild.channels.create({
-    name: `ticket-${String(num).padStart(4, '0')}`,
+    name: `${prefix}${String(num).padStart(4, '0')}`,
     type: ChannelType.GuildText,
     parent,
     topic: `Ticket ${num} opened by ${user.tag} (${user.id})`,
@@ -82,14 +105,28 @@ async function openTicket(client, guild, user, reason) {
     .run(guild.id, num, channel.id, user.id, reason || null, 'open', Date.now());
   const ticket = byChannel(channel.id);
 
+  const openEmbed = c.openEmbed
+    ? buildCustomEmbed(c.openEmbed, {
+        title: `🎫 Ticket ${num}`,
+        description: `Hi {user}! Tell us what you need and someone will be with you soon.{note}`,
+        color: COLOR,
+        footer: 'Press Close when you are done.',
+      }, {
+        user: `<@${user.id}>`,
+        username: user.username,
+        num,
+        note: reason ? `\n\n${truncate(reason, 1200)}` : '',
+      })
+    : ui.card({
+        icon: '🎫', title: `Ticket ${num}`, color: COLOR,
+        desc: `Hi ${user.username}! Tell us what you need and someone will be with you soon.${reason ? `\n\n${truncate(reason, 1200)}` : ''}`,
+        hint: 'Press Close when you are done.',
+      });
+
   await channel.send({
     content: `<@${user.id}>${c.staffRole ? ` <@&${c.staffRole}>` : ''}`,
     allowedMentions: { users: [user.id], roles: c.staffRole ? [c.staffRole] : [] },
-    embeds: [ui.card({
-      icon: '🎫', title: `Ticket ${num}`, color: COLOR,
-      desc: `Hi ${user.username}! Tell us what you need and someone will be with you soon.${reason ? `\n\n**Your note:** ${truncate(reason, 400)}` : ''}`,
-      hint: 'Press Close when you are done.',
-    })],
+    embeds: [openEmbed],
     components: [controlRow(ticket)],
   });
   await logTo(guild, { embeds: [ui.card({ icon: '🎫', title: `Ticket ${num} opened`, desc: ui.kv([['By', `<@${user.id}>`], ['Channel', `<#${channel.id}>`], ['Note', reason ? truncate(reason, 200) : null]]), color: COLOR })] });

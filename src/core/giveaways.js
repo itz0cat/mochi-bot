@@ -2,15 +2,25 @@ const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const { db, kv } = require('./db');
 const { UserError } = require('./context');
 const scheduler = require('./scheduler');
-const { ts, truncate } = require('./util');
+const activity = require('./activity');
+const { buildCustomEmbed } = require('./embedUtil');
+const { ts, truncate, fmtDuration } = require('./util');
 const ui = require('./ui');
 
 const COLOR = ui.colors.peach;
-const defaults = { channel: null, manager: null, ping: null, partner: null, role: null, invites: 0, bonus: [], blacklist: [], templates: {} };
+const defaults = {
+  channel: null, manager: null, ping: null, partner: null, role: null,
+  invites: 0, messages: 0, voiceMinutes: 0, bonus: [], blacklist: [], templates: {},
+};
 const cfg = (gid) => kv.obj(gid, 'giveaway', defaults);
 const saveCfg = (gid, patch) => kv.set(gid, 'giveaway', { ...cfg(gid), ...patch });
 
-const parse = (row) => (row ? { ...row, req: row.req ? JSON.parse(row.req) : {}, winner_ids: row.winner_ids ? JSON.parse(row.winner_ids) : [] } : null);
+const parse = (row) => (row ? {
+  ...row,
+  req: row.req ? JSON.parse(row.req) : {},
+  winner_ids: row.winner_ids ? JSON.parse(row.winner_ids) : [],
+  embed_cfg: row.embed_cfg ? JSON.parse(row.embed_cfg) : null,
+} : null);
 const get = (id) => parse(db.prepare('SELECT * FROM giveaways WHERE id = ?').get(id));
 const getByMessage = (messageId) => parse(db.prepare('SELECT * FROM giveaways WHERE message_id = ?').get(messageId));
 const listFor = (gid, statuses) => db.prepare(`SELECT * FROM giveaways WHERE guild_id = ? AND status IN (${statuses.map(() => '?').join(',')}) ORDER BY id DESC`).all(gid, ...statuses).map(parse);
@@ -35,6 +45,8 @@ function reqLines(req) {
   const out = [];
   if (req.role) out.push(`Needs <@&${req.role}>`);
   if (req.invites) out.push(`At least ${req.invites} invites`);
+  if (req.messages) out.push(`At least ${req.messages} messages`);
+  if (req.voiceMinutes) out.push(`At least ${req.voiceMinutes}m in voice`);
   if (req.partner) out.push('Must be in the partner server');
   if (req.bonus?.length) out.push(`Bonus entries: ${req.bonus.map((b) => `<@&${b.role}> +${b.entries}`).join(', ')}`);
   return out;
@@ -44,13 +56,34 @@ function buildEmbed(g, count) {
   const ended = g.status === 'ended';
   const paused = g.status === 'paused';
   const winners = g.winner_ids || [];
+  const reqText = reqLines(g.req).join('\n') || 'None';
+  const endsText = paused ? 'when resumed' : `${ts(g.ends_at)} (${ts(g.ends_at, 'f')})`;
+  const winnersText = ended ? (winners.length ? winners.map((w) => `<@${w}>`).join(', ') : 'Nobody entered') : String(g.winners);
+
+  if (g.embed_cfg && !ended) {
+    return buildCustomEmbed(g.embed_cfg, {
+      title: `🎁 ${truncate(g.prize, 240)}`,
+      description: `Press the button below to enter!\n\n**Ends:** {ends}\n**Hosted by:** {host}\n**Winners:** {winners}\n**Entries:** {entries}${reqText !== 'None' ? `\n**Requirements:**\n{requirements}` : ''}`,
+      color: paused ? ui.colors.butter : COLOR,
+      footer: `Giveaway #${g.id}`,
+    }, {
+      prize: g.prize,
+      winners: winnersText,
+      ends: endsText,
+      host: `<@${g.host_id}>`,
+      entries: count,
+      requirements: reqText,
+      id: g.id,
+    });
+  }
+
   const lines = [
     ended ? null : paused ? '**Paused.** The timer is stopped until a manager resumes it.' : 'Press the button below to enter.',
     ended ? null : '',
     ui.kv([
-      [ended ? 'Ended' : 'Ends', paused ? 'when resumed' : `${ts(g.ends_at)} (${ts(g.ends_at, 'f')})`],
+      [ended ? 'Ended' : 'Ends', endsText],
       ['Hosted by', `<@${g.host_id}>`],
-      ['Winners', ended ? (winners.length ? winners.map((w) => `<@${w}>`).join(', ') : 'Nobody entered') : g.winners],
+      ['Winners', winnersText],
       ['Entries', count],
       ['Requirements', reqLines(g.req).join('\n') || null],
     ]),
@@ -73,18 +106,20 @@ async function refreshMessage(client, g) {
   return { ch, msg };
 }
 
-async function start(client, guild, { channel, host, prize, winners, durationMs, req }) {
+async function start(client, guild, { channel, host, prize, winners, durationMs, req = {}, embedCfg = null }) {
   const c = cfg(guild.id);
   const fullReq = {
     role: req.role ?? c.role ?? null,
     invites: req.invites ?? c.invites ?? 0,
+    messages: req.messages ?? c.messages ?? 0,
+    voiceMinutes: req.voiceMinutes ?? c.voiceMinutes ?? 0,
     partner: req.partner ?? c.partner ?? null,
     bonus: c.bonus || [],
     kind: req.kind || 'normal',
   };
   const endsAt = Date.now() + durationMs;
-  const r = db.prepare('INSERT INTO giveaways (guild_id, channel_id, prize, winners, host_id, ends_at, status, req, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .run(guild.id, channel.id, prize, winners, host.id, endsAt, 'running', JSON.stringify(fullReq), Date.now());
+  const r = db.prepare('INSERT INTO giveaways (guild_id, channel_id, prize, winners, host_id, ends_at, status, req, embed_cfg, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(guild.id, channel.id, prize, winners, host.id, endsAt, 'running', JSON.stringify(fullReq), embedCfg ? JSON.stringify(embedCfg) : null, Date.now());
   const id = Number(r.lastInsertRowid);
   let g = get(id);
   const ping = c.ping === 'everyone' ? '@everyone' : c.ping === 'here' ? '@here' : c.ping ? `<@&${c.ping}>` : '';
@@ -163,6 +198,15 @@ async function eligibility(client, guild, member, g) {
   if (c.blacklist.includes(member.id)) throw new UserError('You cannot enter', 'You have been blocked from giveaways in this server.');
   if (g.req.role && !member.roles.cache.has(g.req.role)) throw new UserError('Role needed', `You need <@&${g.req.role}> to enter this giveaway.`);
   if (g.req.invites && total(guild.id, member.id) < g.req.invites) throw new UserError('Not enough invites', `You need ${g.req.invites} invites to enter. You have ${Math.max(0, total(guild.id, member.id))}.`, 'Check yours with /invites view.');
+  if (g.req.messages) {
+    const st = activity.getStats(guild.id, member.id);
+    if (st.messages < g.req.messages) throw new UserError('Not enough messages', `You need **${g.req.messages}** messages to enter. You have **${st.messages}**.`);
+  }
+  if (g.req.voiceMinutes) {
+    const st = activity.getStats(guild.id, member.id);
+    const mins = Math.floor(st.voiceSeconds / 60);
+    if (mins < g.req.voiceMinutes) throw new UserError('Not enough voice time', `You need **${g.req.voiceMinutes}m** in voice to enter. You have **${fmtDuration(st.voiceSeconds * 1000)}**.`);
+  }
   if (g.req.partner) {
     const partner = client.guilds.cache.get(g.req.partner);
     if (partner && !(await partner.members.fetch(member.id).catch(() => null))) throw new UserError('Join the partner server first', `You need to be a member of **${partner.name}** to enter.`);

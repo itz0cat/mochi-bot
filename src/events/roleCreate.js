@@ -8,6 +8,7 @@ module.exports = {
   async run(client, thing) {
     const guild = thing.guild;
     if (!guild) return;
+    automod.nukeCheck(guild, automod.NUKE_EVENTS.roleCreate).catch(() => {});
     const label = thing.name ? '**' + thing.name + '**' : 'Unnamed';
     await logger.sendLog(guild, 'roleCreate', ui.card({ icon: '🎭', title: 'Role created', color: ui.colors.matcha, desc: label + '\nID: ' + thing.id }));
   },

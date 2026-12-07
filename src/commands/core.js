@@ -5,6 +5,7 @@ const { colors, links, owners, brand } = require('../config');
 const { commands } = require('../core/registry');
 const ui = require('../core/ui');
 const help = require('../components/help');
+const wizardHub = require('../components/wizardHub');
 const { kv } = require('../core/db');
 const { defaultPrefix } = require('../config');
 
@@ -14,12 +15,18 @@ module.exports = {
   category: { key: 'core', label: 'Core', emoji: '🤖', desc: 'Help, ping, invite and bot info', color: colors.strawberry },
   commands: [
     {
-      name: 'help', description: 'Browse every command with a menu', dm: true,
-      options: [{ name: 'search', type: 'string', description: 'A category or word, like ticket, ban or giveaway' }],
+      name: 'help', aliases: ['h', 'cmds', 'commands', 'menu'], description: 'Browse every command and setup wizard with a menu', dm: true,
+      options: [{ name: 'search', type: 'string', description: 'A category or word, like events, ticket, verify or antinuke' }],
       async run(ctx) {
         const prefix = ctx.guild ? kv.get(ctx.guild.id, 'prefix', defaultPrefix) : defaultPrefix;
         const q = ctx.str('search');
         await ctx.reply(q ? help.search(ctx.client, q, ctx.author.id) : help.overview(ctx.client, ctx.author.id, prefix));
+      },
+    },
+    {
+      name: 'wizard', aliases: ['wizards', 'setup', 'wiz', 'hub'], description: 'Open the all-in-one Setup Wizard Hub', perms: ['ManageGuild'],
+      async run(ctx) {
+        await ctx.reply(wizardHub.render(ctx.guild), { ephemeral: true });
       },
     },
     {
@@ -64,19 +71,18 @@ module.exports = {
       },
     },
     {
-      name: 'botinfo', description: 'Show stats about me', dm: true,
+      name: 'stats', aliases: ['stat', 'botinfo', 'info', 'bi'], description: 'Show public stats about me', dm: true,
       async run(ctx) {
         const c = ctx.client;
         const members = c.guilds.cache.reduce((n, g) => n + g.memberCount, 0);
         await ctx.reply(ui.card({
-          icon: brand.emoji, title: c.user.username, color: colors.strawberry, thumb: c.user.displayAvatarURL(),
+          icon: brand.emoji, title: `${c.user.username} Stats`, color: colors.strawberry, thumb: c.user.displayAvatarURL(),
           fields: [
-            { name: 'Servers', value: String(c.guilds.cache.size) },
-            { name: 'Members', value: members.toLocaleString() },
-            { name: 'Commands', value: String(commands.size) },
-            { name: 'Uptime', value: fmtDuration(process.uptime() * 1000) },
-            { name: 'Memory', value: `${(process.memoryUsage().heapUsed / 1048576).toFixed(0)} MB` },
-            { name: 'Built with', value: `Node ${process.version}, discord.js ${version}` },
+            { name: 'Servers', value: String(c.guilds.cache.size), inline: true },
+            { name: 'Members', value: members.toLocaleString(), inline: true },
+            { name: 'Commands', value: String([...commands.values()].filter((d) => !d.hidden).length), inline: true },
+            { name: 'Uptime', value: fmtDuration(process.uptime() * 1000), inline: true },
+            { name: 'Gateway Ping', value: `${Math.round(c.ws.ping)}ms`, inline: true },
           ],
         }));
       },

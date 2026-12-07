@@ -49,4 +49,11 @@ process.on('uncaughtException', (err) => console.error('[uncaughtException]', er
 //   console.error('[catafk] Failed to start:', err);
 // }
 
+// Start OAuth2 Verification HTTP Server
+try {
+  require('./src/core/oauthServer').start(client);
+} catch (err) {
+  console.error('[oauth] Failed to start:', err);
+}
+
 client.login(process.env.TOKEN);

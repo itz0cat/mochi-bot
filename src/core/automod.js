@@ -28,7 +28,7 @@ const defaults = {
   whitelist: { channels: [], roles: [], invites: [] },
   raidmode: false,
   panic: false,
-  antinuke: { on: false, limit: 3, window: 30, trusted: [] },
+  antinuke: { on: false, limit: 3, window: 30, punishment: 'ban', antiBot: true, trusted: [] },
   verify: { role: null },
 };
 const cfg = (gid) => kv.obj(gid, 'automod', defaults);
@@ -124,6 +124,23 @@ async function handleMessage(message) {
 async function handleJoin(member) {
   const guild = member.guild;
   const c = cfg(guild.id);
+
+  // Anti-Nuke: block unauthorized bot additions
+  if (member.user.bot && c.antinuke.on && c.antinuke.antiBot) {
+    const logs = await guild.fetchAuditLogs({ type: AuditLogEvent.BotAdd, limit: 1 }).catch(() => null);
+    const entry = logs?.entries.first();
+    const execId = entry?.target?.id === member.id ? entry.executor?.id : null;
+    if (!execId || (execId !== guild.ownerId && execId !== guild.client.user.id && !c.antinuke.trusted.includes(execId))) {
+      await member.kick('Anti-nuke: unauthorized bot').catch(() => {});
+      if (execId) {
+        const execMember = await guild.members.fetch(execId).catch(() => null);
+        if (execMember?.manageable) await execMember.roles.set([], 'Anti-nuke: added unauthorized bot').catch(() => {});
+        await cases.record(guild, { userId: execId, modId: guild.client.user.id, type: 'automod', reason: `Anti-nuke: added unauthorized bot ${member.user.tag}` });
+      }
+      return true;
+    }
+  }
+
   const kickNew = async (why, text) => {
     await member.send({ embeds: [ui.card({ icon: '🛡️', title: `You could not join ${guild.name}`, desc: text, color: ui.colors.cherry })] }).catch(() => {});
     if (member.kickable) await member.kick(why).catch(() => {});
@@ -169,11 +186,30 @@ async function nukeCheck(guild, auditType) {
   if (list.length < c.antinuke.limit) return;
   actions.delete(key);
   const member = await guild.members.fetch(id).catch(() => null);
+  const mode = c.antinuke.punishment || 'ban';
   let result = 'I could not stop them (their role is above mine).';
-  if (member?.bannable) { await guild.members.ban(id, { reason: 'Anti-nuke: too many destructive actions' }).catch(() => {}); result = 'They were banned.'; }
-  else if (member?.manageable) { await member.roles.set([], 'Anti-nuke').catch(() => {}); result = 'Their roles were removed.'; }
+  if (mode === 'quarantine' && member?.manageable) {
+    await member.roles.set([], 'Anti-nuke quarantine').catch(() => {});
+    result = 'All roles were stripped (quarantined).';
+  } else if (mode === 'kick' && member?.kickable) {
+    await member.kick('Anti-nuke: too many destructive actions').catch(() => {});
+    result = 'They were kicked.';
+  } else if (member?.bannable) {
+    await guild.members.ban(id, { reason: 'Anti-nuke: too many destructive actions' }).catch(() => {});
+    result = 'They were banned.';
+  } else if (member?.manageable) {
+    await member.roles.set([], 'Anti-nuke').catch(() => {});
+    result = 'Their roles were removed.';
+  }
   await cases.record(guild, { userId: id, modId: guild.client.user.id, type: 'automod', reason: `Anti-nuke: ${list.length} destructive actions in ${c.antinuke.window}s. ${result}` });
 }
-const NUKE_EVENTS = { channelDelete: AuditLogEvent.ChannelDelete, roleDelete: AuditLogEvent.RoleDelete, ban: AuditLogEvent.MemberBanAdd, kick: AuditLogEvent.MemberKick };
+const NUKE_EVENTS = {
+  channelDelete: AuditLogEvent.ChannelDelete,
+  channelCreate: AuditLogEvent.ChannelCreate,
+  roleDelete: AuditLogEvent.GuildRoleDelete || AuditLogEvent.RoleDelete,
+  roleCreate: AuditLogEvent.GuildRoleCreate || AuditLogEvent.RoleCreate,
+  ban: AuditLogEvent.MemberBanAdd,
+  kick: AuditLogEvent.MemberKick,
+};
 
 module.exports = { cfg, save, update, defaults, handleMessage, handleJoin, setPanic, nukeCheck, NUKE_EVENTS, detect, COLOR };

@@ -20,17 +20,37 @@ module.exports = {
       const guild = i.guild;
 
       if (action === 'open') {
-        const modal = new ModalBuilder().setCustomId('ticket:modal').setTitle('Open a ticket').addComponents(
-          new ActionRowBuilder().addComponents(
-            new TextInputBuilder().setCustomId('reason').setLabel('What do you need help with?').setStyle(TextInputStyle.Paragraph).setRequired(false).setMaxLength(400)
-          )
-        );
+        const c = T.cfg(guild.id);
+        if (!c.formEnabled) {
+          await i.deferReply({ flags: 64 });
+          const { channel } = await T.openTicket(client, guild, i.user, '');
+          return i.editReply({ embeds: [ui.card({ icon: '🎫', title: 'Your ticket is ready', desc: `Head over to ${channel} and tell us what you need.`, color: ui.colors.sky })] });
+        }
+        const questions = (c.formQuestions && c.formQuestions.length ? c.formQuestions : [{ label: 'What do you need help with?', placeholder: 'Describe your issue...', style: 'paragraph', required: false }]).slice(0, 5);
+        const modal = new ModalBuilder().setCustomId('ticket:modal').setTitle((c.formTitle || 'Open a ticket').slice(0, 45));
+        questions.forEach((q, idx) => {
+          const input = new TextInputBuilder()
+            .setCustomId(`q_${idx}`)
+            .setLabel(String(q.label || `Question ${idx + 1}`).slice(0, 45))
+            .setStyle(q.style === 'short' ? TextInputStyle.Short : TextInputStyle.Paragraph)
+            .setRequired(Boolean(q.required))
+            .setMaxLength(400);
+          if (q.placeholder) input.setPlaceholder(String(q.placeholder).slice(0, 100));
+          modal.addComponents(new ActionRowBuilder().addComponents(input));
+        });
         return i.showModal(modal);
       }
 
       if (action === 'modal') {
         await i.deferReply({ flags: 64 });
-        const { channel } = await T.openTicket(client, guild, i.user, i.fields.getTextInputValue('reason'));
+        const c = T.cfg(guild.id);
+        const questions = (c.formQuestions && c.formQuestions.length ? c.formQuestions : [{ label: 'What do you need help with?' }]).slice(0, 5);
+        const answers = [];
+        questions.forEach((q, idx) => {
+          const val = i.fields.getTextInputValue(`q_${idx}`)?.trim();
+          if (val) answers.push(`**${q.label}:**\n${val}`);
+        });
+        const { channel } = await T.openTicket(client, guild, i.user, answers.join('\n\n'));
         return i.editReply({ embeds: [ui.card({ icon: '🎫', title: 'Your ticket is ready', desc: `Head over to ${channel} and tell us what you need.`, color: ui.colors.sky })] });
       }
 

@@ -1,4 +1,4 @@
-const { Events, PermissionFlagsBits: P } = require('discord.js');
+const { Events, PermissionFlagsBits: P, ActionRowBuilder, ButtonBuilder, ButtonStyle, OAuth2Scopes } = require('discord.js');
 const registry = require('../core/registry');
 const { Ctx, UserError } = require('../core/context');
 const { runCommand } = require('../core/dispatch');
@@ -8,6 +8,7 @@ const { db, kv } = require('../core/db');
 const { fillTemplate, truncate, fmtDuration, ts } = require('../core/util');
 const automod = require('../core/automod');
 const subverify = require('../core/subverify');
+const activity = require('../core/activity');
 const ui = require('../core/ui');
 
 const cooldown = new Map();      // key -> last time (autoresponders, afk notices, highlights)
@@ -80,7 +81,33 @@ async function prefixCommand(client, message) {
   const prefix = message.guild ? kv.get(message.guild.id, 'prefix', defaultPrefix) : defaultPrefix;
   const content = message.content;
   if (new RegExp(`^<@!?${client.user.id}>$`).test(content.trim())) {
-    return message.reply({ embeds: [ui.card({ icon: '🌸', title: `Hi ${message.author.username}!`, desc: `My prefix here is \`${prefix}\`. Try \`${prefix}help\` or type \`/\` to see my slash commands.`, color: ui.colors.strawberry })], allowedMentions: { repliedUser: false } }).catch(() => {});
+    const inviteUrl = client.generateInvite({
+      scopes: [OAuth2Scopes.Bot, OAuth2Scopes.ApplicationsCommands],
+      permissions: [
+        P.ViewChannel, P.SendMessages, P.EmbedLinks, P.AttachFiles, P.ReadMessageHistory, P.AddReactions, P.UseExternalEmojis,
+        P.ManageMessages, P.ManageChannels, P.ManageRoles, P.ManageGuild, P.ManageNicknames, P.ViewAuditLog, P.KickMembers, P.BanMembers,
+        P.ModerateMembers, P.MoveMembers, P.CreateInstantInvite,
+      ],
+    });
+    const row = new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setLabel('Invite Mochi').setEmoji('🍡').setStyle(ButtonStyle.Link).setURL(inviteUrl)
+    );
+    return message.reply({
+      embeds: [ui.card({
+        icon: '🌸',
+        title: `Hey there, ${message.author.username}!`,
+        desc: [
+          `I'm **${client.user.username}** — your all-in-one bot for **Events & Giveaways**, **Tickets**, **OAuth2 Verification**, and **Anti-Nuke / AutoMod**!`,
+          '',
+          `• My prefix here is \`${prefix}\` (try \`${prefix}help\` or \`${prefix}wizard\`)`,
+          `• Or type \`/\` to browse all slash commands`,
+        ].join('\n'),
+        thumb: client.user.displayAvatarURL(),
+        color: ui.colors.strawberry,
+      })],
+      components: [row],
+      allowedMentions: { repliedUser: false },
+    }).catch(() => {});
   }
   if (!content.startsWith(prefix)) return;
   const raw = content.slice(prefix.length).trim();
@@ -118,6 +145,7 @@ module.exports = {
     if (message.author.bot || message.system || message.webhookId) return;
     if (message.partial) await message.fetch().catch(() => {});
     if (message.guild) {
+      activity.addMessage(message.guild.id, message.author.id);
       if (await automod.handleMessage(message)) return;
       await afk(message);
       await highlights(message);

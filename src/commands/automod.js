@@ -3,6 +3,8 @@ const { UserError } = require('../core/context');
 const { db } = require('../core/db');
 const { truncate } = require('../core/util');
 const A = require('../core/automod');
+const amwizard = require('../components/automodWizard');
+const anwizard = require('../components/antinukeWizard');
 const cases = require('../core/cases');
 const ui = require('../core/ui');
 const { hierarchyProblem } = require('../core/perms');
@@ -46,8 +48,12 @@ module.exports = {
   category: { key: 'automod', label: 'Automod', emoji: '🛡️', desc: 'Spam, raid and nuke protection, word filter, verification', color: COLOR },
   commands: [{
     name: 'automod', description: 'Automod and server protection', perms: ['ManageGuild'],
+    aliases: ['am', 'automoderation', 'modshield', 'shield'],
     groups: { filter: 'Turn individual filters on or off', words: 'Blocked word list', whitelist: 'Exempt roles, channels and invites', antinuke: 'Stop people from wrecking the server' },
     subs: [
+      adm('wizard', null, 'Open the interactive Wick-style AutoMod setup wizard', [], async (ctx) => {
+        await ctx.reply(amwizard.render(ctx.guild), { ephemeral: true });
+      }),
       adm('status', null, 'See what is on and off', [], async (ctx) => {
         const c = A.cfg(ctx.guild.id);
         const lines = FILTERS.map((F) => `${dot(c.filters[F.key].on)} **${F.title}**`);
@@ -188,5 +194,14 @@ module.exports = {
         await ctx.reply(ui.ok(trust ? 'Member trusted' : 'Trust removed', `${ctx.user('user')} ${trust ? 'can now do destructive actions without anti-nuke stepping in' : 'is watched like everyone else'}.`));
       }, { perms: ['Administrator'] }),
     ],
+  },
+  {
+    name: 'antinuke',
+    aliases: ['an', 'wick', 'nukeprotect', 'antiwizz'],
+    description: 'Wick-style Anti-Nuke protection wizard',
+    perms: ['Administrator'],
+    async run(ctx) {
+      await ctx.reply(anwizard.render(ctx.guild), { ephemeral: true });
+    },
   }],
 };

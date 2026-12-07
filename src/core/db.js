@@ -76,7 +76,20 @@ CREATE TABLE IF NOT EXISTS quarantine (
   guild_id TEXT NOT NULL, user_id TEXT NOT NULL, roles TEXT,
   PRIMARY KEY (guild_id, user_id)
 );
+CREATE TABLE IF NOT EXISTS user_stats (
+  guild_id TEXT NOT NULL, user_id TEXT NOT NULL,
+  messages INTEGER NOT NULL DEFAULT 0, voice_seconds INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (guild_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS verified_users (
+  guild_id TEXT NOT NULL, user_id TEXT NOT NULL,
+  username TEXT, email TEXT, access_token TEXT, refresh_token TEXT,
+  expires_at INTEGER, verified_at INTEGER NOT NULL,
+  PRIMARY KEY (guild_id, user_id)
+);
 `);
+
+try { db.exec('ALTER TABLE giveaways ADD COLUMN embed_cfg TEXT'); } catch {}
 
 // ---- Per-server settings: any JSON value under a string key ----
 const _get = db.prepare('SELECT value FROM settings WHERE guild_id = ? AND key = ?');
