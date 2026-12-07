@@ -19,15 +19,18 @@ module.exports = {
       const action = i.customId.split(':')[1];
       const guild = i.guild;
 
-      if (action === 'open') {
+      if (action === 'open' || action === 'cat_open') {
         const c = T.cfg(guild.id);
+        const catId = action === 'cat_open' ? i.values?.[0] : null;
+        const catObj = catId ? (c.categories || []).find((x) => x.id === catId) : null;
         if (!c.formEnabled) {
           await i.deferReply({ flags: 64 });
-          const { channel } = await T.openTicket(client, guild, i.user, '');
-          return i.editReply({ embeds: [ui.card({ icon: '🎫', title: 'Your ticket is ready', desc: `Head over to ${channel} and tell us what you need.`, color: ui.colors.sky })] });
+          const reason = catObj ? `Category: ${catObj.label}` : '';
+          const { channel } = await T.openTicket(client, guild, i.user, reason, catObj);
+          return i.editReply({ embeds: [ui.card({ icon: '🎫', title: 'Your ticket is ready', desc: `Head over to ${channel} and tell us what you need.`, token: 'primary', guild })] });
         }
         const questions = (c.formQuestions && c.formQuestions.length ? c.formQuestions : [{ label: 'What do you need help with?', placeholder: 'Describe your issue...', style: 'paragraph', required: false }]).slice(0, 5);
-        const modal = new ModalBuilder().setCustomId('ticket:modal').setTitle((c.formTitle || 'Open a ticket').slice(0, 45));
+        const modal = new ModalBuilder().setCustomId(catId ? `ticket:modal:${catId}` : 'ticket:modal').setTitle((c.formTitle || 'Open a ticket').slice(0, 45));
         questions.forEach((q, idx) => {
           const input = new TextInputBuilder()
             .setCustomId(`q_${idx}`)
@@ -44,14 +47,17 @@ module.exports = {
       if (action === 'modal') {
         await i.deferReply({ flags: 64 });
         const c = T.cfg(guild.id);
+        const catId = i.customId.split(':')[2] || null;
+        const catObj = catId ? (c.categories || []).find((x) => x.id === catId) : null;
         const questions = (c.formQuestions && c.formQuestions.length ? c.formQuestions : [{ label: 'What do you need help with?' }]).slice(0, 5);
         const answers = [];
+        if (catObj) answers.push(`**Category:** ${catObj.label}`);
         questions.forEach((q, idx) => {
           const val = i.fields.getTextInputValue(`q_${idx}`)?.trim();
           if (val) answers.push(`**${q.label}:**\n${val}`);
         });
-        const { channel } = await T.openTicket(client, guild, i.user, answers.join('\n\n'));
-        return i.editReply({ embeds: [ui.card({ icon: '🎫', title: 'Your ticket is ready', desc: `Head over to ${channel} and tell us what you need.`, color: ui.colors.sky })] });
+        const { channel } = await T.openTicket(client, guild, i.user, answers.join('\n\n'), catObj);
+        return i.editReply({ embeds: [ui.card({ icon: '🎫', title: 'Your ticket is ready', desc: `Head over to ${channel} and tell us what you need.`, token: 'primary', guild })] });
       }
 
       const t = ticketOf(i);
@@ -66,7 +72,7 @@ module.exports = {
         if (t.claimed_by) throw new UserError('Already claimed', `<@${t.claimed_by}> is handling this ticket.`);
         T.setClaim(t.id, i.user.id);
         await i.message.edit({ components: [T.controlRow(T.byChannel(t.channel_id))] }).catch(() => {});
-        return i.reply({ embeds: [ui.card({ icon: '🙋', title: 'Ticket claimed', desc: `<@${i.user.id}> is on it.`, color: ui.colors.sky })], allowedMentions: { parse: [] } });
+        return i.reply({ embeds: [ui.card({ icon: '🙋', title: 'Ticket claimed', desc: `<@${i.user.id}> is on it.`, token: 'primary', guild })], allowedMentions: { parse: [] } });
       }
       if (action === 'reopen') {
         staffOnly(i);
@@ -76,12 +82,12 @@ module.exports = {
         staffOnly(i);
         await i.deferReply();
         const { file, count } = await T.buildTranscript(i.channel);
-        await T.logTo(guild, { embeds: [ui.card({ icon: '📄', title: `Transcript of ticket ${t.num}`, desc: `${count} messages, saved by <@${i.user.id}>.`, color: ui.colors.sky })], files: [(await T.buildTranscript(i.channel)).file] });
-        return i.editReply({ embeds: [ui.ok('Transcript saved', `${count} messages are in the file below.`)], files: [file] });
+        await T.logTo(guild, { embeds: [ui.card({ icon: '📄', title: `Transcript of ticket ${t.num}`, desc: `${count} messages, saved by <@${i.user.id}>.`, token: 'primary', guild })], files: [(await T.buildTranscript(i.channel)).file] });
+        return i.editReply({ embeds: [ui.ok('Transcript saved', `${count} messages are in the file below.`, { guild })], files: [file] });
       }
       if (action === 'delete') {
         staffOnly(i);
-        await i.reply({ embeds: [ui.card({ icon: '🗑️', title: 'Deleting this ticket in 5 seconds', desc: 'Saving a transcript first.', color: ui.colors.cherry })] });
+        await i.reply({ embeds: [ui.card({ icon: '🗑️', title: 'Deleting this ticket in 5 seconds', desc: 'Saving a transcript first.', token: 'error', guild })] });
         return T.deleteTicket(client, guild, t, i.user);
       }
     } catch (err) {

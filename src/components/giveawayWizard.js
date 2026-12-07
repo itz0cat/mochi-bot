@@ -13,6 +13,7 @@ const { respond, UserError } = require('../core/context');
 const { parseDuration, parseColor, truncate } = require('../core/util');
 const { parseEmbedJson } = require('../core/embedUtil');
 const G = require('../core/giveaways');
+const theme = require('../core/theme');
 const ui = require('../core/ui');
 
 const drafts = new Map(); // `${guildId}:${userId}` -> draft
@@ -50,7 +51,7 @@ function render(guild, d) {
     icon: d.kind === 'drop' ? '⚡' : '🎉',
     title: 'Events & Giveaway Wizard',
     desc: 'Configure your giveaway or instant drop below, customize the embed, and launch it when ready.',
-    color: G.COLOR,
+    color: theme.get(guild.id).highlight,
     fields: [
       { name: 'Type', value: d.kind === 'drop' ? '`⚡ Instant Drop`' : '`🎁 Timed Giveaway`', inline: true },
       { name: 'Prize', value: `**${truncate(d.prize, 80)}**`, inline: true },
@@ -192,7 +193,7 @@ module.exports = {
         if (d.kind === 'drop') {
           const { g, msg } = await G.start(client, i.guild, { channel: ch, host: i.user, prize: d.prize, winners: 1, durationMs: 10 * 60_000, req: { kind: 'drop' }, embedCfg: d.embedCfg });
           await msg.edit({
-            embeds: [d.embedCfg ? G.buildEmbed(g, 0) : ui.card({ icon: '⚡', title: `Drop: ${truncate(g.prize, 200)}`, desc: 'Be the first to press the button to win!', hint: `Giveaway ${g.id}`, color: G.COLOR })],
+            embeds: [d.embedCfg ? G.buildEmbed(g, 0) : ui.card({ icon: '⚡', title: `Drop: ${truncate(g.prize, 200)}`, desc: 'Be the first to press the button to win!', hint: `Giveaway ${g.id}`, token: 'highlight', guild: i.guild })],
             components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('giveaway:claim').setLabel('Claim').setEmoji('⚡').setStyle(ButtonStyle.Success))],
           });
           return i.update({ embeds: [ui.ok('Drop launched!', `Posted in ${ch}. [Jump](${msg.url})`)], components: [] });

@@ -13,6 +13,6 @@ module.exports = {
     if (added.size) fields.push({ name: 'Roles added', value: added.map((r) => `<@&${r.id}>`).join(' '), inline: false });
     if (removed.size) fields.push({ name: 'Roles removed', value: removed.map((r) => `<@&${r.id}>`).join(' '), inline: false });
     if (!fields.length) return;
-    await logger.sendLog(after.guild, 'memberUpdate', ui.card({ icon: '🪪', title: 'Member updated', color: ui.colors.sky, desc: `<@${after.id}>`, author: { name: after.user.username, iconURL: after.user.displayAvatarURL() }, fields }));
+    await logger.sendLog(after.guild, 'memberUpdate', ui.card({ icon: '🪪', title: 'Member updated', token: 'primary', guild: after.guild, desc: `<@${after.id}>`, author: { name: after.user.username, iconURL: after.user.displayAvatarURL() }, fields }));
   },
 };

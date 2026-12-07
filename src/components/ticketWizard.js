@@ -14,6 +14,7 @@ const { respond, UserError } = require('../core/context');
 const { parseColor } = require('../core/util');
 const { parseEmbedJson } = require('../core/embedUtil');
 const T = require('../core/tickets');
+const theme = require('../core/theme');
 const ui = require('../core/ui');
 
 function render(guild) {
@@ -22,7 +23,7 @@ function render(guild) {
     icon: '🎫',
     title: 'Ticket Setup Wizard',
     desc: 'Configure your support ticket system below, customize the panel embed & button, and send it when ready.',
-    color: T.COLOR,
+    color: theme.get(guild.id).primary,
     fields: [
       { name: '🛡️ Support Role', value: c.staffRole ? `<@&${c.staffRole}>` : '*Not set*', inline: true },
       { name: '📁 Ticket Category', value: c.category ? `<#${c.category}>` : '*Not set*', inline: true },
@@ -30,8 +31,9 @@ function render(guild) {
       { name: '📢 Panel Channel', value: c.panelChannel ? `<#${c.panelChannel}>` : '*Not set*', inline: true },
       { name: '🎨 Custom Embed', value: c.panelEmbed ? '`✅ Customized`' : '`Default`', inline: true },
       { name: '📝 Ticket Form', value: c.formEnabled ? `\`ON (${(c.formQuestions || []).length} Qs)\`` : '`OFF (1-click)`', inline: true },
+      { name: '📂 Categories', value: c.categories?.length ? `\`${c.categories.length} (${c.categoryMode === 'per_category' ? 'Separate' : 'Single'})\`` : '`Button Mode`', inline: true },
     ],
-    hint: `Button: ${c.buttonEmoji || ''} ${c.buttonLabel || 'Create ticket'} • Tip: /ticket embed supports .json file uploads.`,
+    hint: `Button: ${c.buttonEmoji || ''} ${c.buttonLabel || 'Create ticket'} • Add categories for a dropdown menu.`,
   });
 
   const roleRow = new ActionRowBuilder().addComponents(
@@ -52,8 +54,10 @@ function render(guild) {
   );
   const btnRow2 = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId('twizard:send').setLabel('Send Panel').setEmoji('🚀').setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId('twizard:preview').setLabel('Preview Panel').setEmoji('👁️').setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId('twizard:reset').setLabel('Reset Embed').setStyle(ButtonStyle.Danger)
+    new ButtonBuilder().setCustomId('twizard:cats').setLabel('Categories').setEmoji('📂').setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId('twizard:catmode').setLabel(c.categoryMode === 'per_category' ? 'Mode: Separate' : 'Mode: Single').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('twizard:preview').setLabel('Preview').setEmoji('👁️').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('twizard:reset').setLabel('Reset').setStyle(ButtonStyle.Danger)
   );
 
   return { embeds: [embed], components: [roleRow, catRow, panelRow, btnRow1, btnRow2] };
@@ -82,8 +86,46 @@ module.exports = {
         T.saveCfg(g.id, { panelChannel: i.values[0] });
         return i.update(render(g));
       }
+      if (action === 'catmode') {
+        const cur = T.cfg(g.id);
+        T.saveCfg(g.id, { categoryMode: cur.categoryMode === 'per_category' ? 'single' : 'per_category' });
+        return i.update(render(g));
+      }
+      if (action === 'cats') {
+        const cur = T.cfg(g.id);
+        const existing = (cur.categories || []).map((c) => `${c.emoji || '🎫'} | ${c.label} | ${c.description || ''} | ${c.channelCategoryId || ''}`).join('\n');
+        const modal = new ModalBuilder().setCustomId('twizard:cats_m').setTitle('Ticket Dropdown Categories').addComponents(
+          new ActionRowBuilder().addComponents(
+            new TextInputBuilder()
+              .setCustomId('cats')
+              .setLabel('emoji | name | desc | categoryId (blank=button)')
+              .setStyle(TextInputStyle.Paragraph)
+              .setPlaceholder('🎫 | General Support | Ask anything\n🛒 | Purchases | Billing help | 123456789012345678')
+              .setValue(existing)
+              .setRequired(false)
+              .setMaxLength(1500)
+          )
+        );
+        return i.showModal(modal);
+      }
+      if (action === 'cats_m') {
+        const raw = i.fields.getTextInputValue('cats').trim();
+        const categories = raw
+          ? raw.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 25).map((line, idx) => {
+              const parts = line.split('|').map((s) => s.trim());
+              const hasEmoji = parts.length >= 2 && parts[0].length <= 8;
+              const emoji = hasEmoji ? parts[0] : '🎫';
+              const label = (hasEmoji ? parts[1] : parts[0]) || `Category ${idx + 1}`;
+              const description = (hasEmoji ? parts[2] : parts[1]) || '';
+              const channelCategoryId = (hasEmoji ? parts[3] : parts[2]) || null;
+              return { id: `cat_${idx + 1}`, emoji, label: label.slice(0, 80), description: description.slice(0, 100), channelCategoryId: /^\d{15,22}$/.test(channelCategoryId || '') ? channelCategoryId : null };
+            })
+          : [];
+        T.saveCfg(g.id, { categories });
+        return i.update(render(g));
+      }
       if (action === 'reset') {
-        T.saveCfg(g.id, { panelEmbed: null, buttonLabel: 'Create ticket', buttonEmoji: '🎫', buttonStyle: ButtonStyle.Primary });
+        T.saveCfg(g.id, { panelEmbed: null, categories: [], buttonLabel: 'Create ticket', buttonEmoji: '🎫', buttonStyle: ButtonStyle.Primary });
         return i.update(render(g));
       }
       if (action === 'preview') {
@@ -117,7 +159,7 @@ module.exports = {
       }
       if (action === 'json') {
         const modal = new ModalBuilder().setCustomId('twizard:json_m').setTitle('Paste Ticket Embed JSON').addComponents(
-          new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('json').setLabel('Discord Embed JSON').setStyle(TextInputStyle.Paragraph).setPlaceholder('{"title":"Support","description":"Click below!","color":"#aed9f7"}').setRequired(true).setMaxLength(3900))
+          new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('json').setLabel('Discord Embed JSON').setStyle(TextInputStyle.Paragraph).setPlaceholder('{"title":"Support","description":"Click below!","color":"#1FB5A0"}').setRequired(true).setMaxLength(4000))
         );
         return i.showModal(modal);
       }
@@ -165,7 +207,7 @@ module.exports = {
         await i.deferUpdate();
         const cur = T.cfg(g.id);
         const reason = `Ticket wizard auto-create by ${i.user.tag}`;
-        const role = (cur.staffRole && g.roles.cache.get(cur.staffRole)) || (await g.roles.create({ name: 'Ticket support', color: 0xaed9f7, mentionable: true, reason }));
+        const role = (cur.staffRole && g.roles.cache.get(cur.staffRole)) || (await g.roles.create({ name: 'Ticket support', color: theme.get(g.id).primary, mentionable: true, reason }));
         const category = (cur.category && g.channels.cache.get(cur.category)) || (await g.channels.create({
           name: 'Tickets', type: ChannelType.GuildCategory, reason,
           permissionOverwrites: [

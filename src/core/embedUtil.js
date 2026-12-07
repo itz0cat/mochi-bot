@@ -1,6 +1,7 @@
 const { EmbedBuilder } = require('discord.js');
 const { UserError } = require('./context');
 const { parseColor } = require('./util');
+const theme = require('./theme');
 
 /**
  * Parse a Discord embed JSON from an uploaded attachment or raw JSON string.
@@ -9,8 +10,8 @@ const { parseColor } = require('./util');
  */
 async function parseEmbedAttachment(attachment) {
   if (!attachment) return null;
-  if (attachment.size > 256_000) {
-    throw new UserError('File too large', 'Embed JSON files must be under 256 KB.');
+  if (attachment.size > 5_242_880) {
+    throw new UserError('File too large', 'Embed JSON files must be under 5 MB.');
   }
   const name = (attachment.name || '').toLowerCase();
   if (name && !name.endsWith('.json') && !name.endsWith('.txt')) {
@@ -73,10 +74,10 @@ function applyVars(str, vars = {}) {
   return out;
 }
 
-function buildCustomEmbed(cfg, defaults = {}, vars = {}) {
+function buildCustomEmbed(cfg, defaults = {}, vars = {}, guildId = null) {
   const title = applyVars(cfg?.title || defaults.title || '', vars);
   const desc = applyVars(cfg?.description || defaults.description || '', vars);
-  const color = cfg?.color ?? defaults.color ?? 0xffb7d5;
+  const color = cfg?.color ?? defaults.color ?? theme.get(guildId).primary;
   const embed = new EmbedBuilder().setColor(color);
   if (title) embed.setTitle(title.slice(0, 256));
   if (desc) embed.setDescription(desc.slice(0, 4096));

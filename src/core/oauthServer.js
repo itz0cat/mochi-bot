@@ -2,21 +2,28 @@ const http = require('http');
 const crypto = require('crypto');
 const V = require('./verification');
 
+function getStateSecret() {
+  const s = process.env.STATE_SECRET || process.env.CLIENT_SECRET;
+  if (!s) throw new Error('STATE_SECRET or CLIENT_SECRET must be set for OAuth2');
+  return s;
+}
+
 function signState(payload) {
-  const secret = process.env.CLIENT_SECRET || process.env.TOKEN || 'mochi-secret';
   const data = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  const sig = crypto.createHmac('sha256', secret).update(data).digest('base64url');
+  const sig = crypto.createHmac('sha256', getStateSecret()).update(data).digest('base64url');
   return `${data}.${sig}`;
 }
 
 function verifyState(state) {
   if (!state || !state.includes('.')) return null;
   const [data, sig] = state.split('.');
-  const secret = process.env.CLIENT_SECRET || process.env.TOKEN || 'mochi-secret';
-  const expected = crypto.createHmac('sha256', secret).update(data).digest('base64url');
-  if (sig !== expected) return null;
+  const expected = crypto.createHmac('sha256', getStateSecret()).update(data).digest('base64url');
+  if (sig.length !== expected.length) return null;
+  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
   try {
-    return JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
+    const parsed = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
+    if (!parsed.ts || Date.now() - parsed.ts > 15 * 60_000) return null;
+    return parsed;
   } catch {
     return null;
   }
@@ -53,6 +60,10 @@ let server = null;
 
 function start(client) {
   if (server) return server;
+  if (!process.env.CLIENT_SECRET || !(process.env.STATE_SECRET || process.env.CLIENT_SECRET)) {
+    console.warn('[oauth] Disabled: CLIENT_SECRET / STATE_SECRET not configured in .env');
+    return null;
+  }
   const port = V.getPort();
 
   server = http.createServer(async (req, res) => {
@@ -61,7 +72,7 @@ function start(client) {
 
       if (url.pathname === '/' || url.pathname === '/health') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        return res.end(JSON.stringify({ ok: true, bot: client.user?.tag || 'Mochi' }));
+        return res.end(JSON.stringify({ ok: true, bot: client.user?.tag || 'Kat' }));
       }
 
       if (url.pathname === '/verify/start') {
@@ -89,6 +100,11 @@ function start(client) {
       }
 
       if (url.pathname === '/verify/callback') {
+        const oauthErr = url.searchParams.get('error');
+        if (oauthErr) {
+          res.writeHead(400, { 'Content-Type': 'text/html' });
+          return res.end(htmlPage('Verification Cancelled', 'Authorization Cancelled', `Discord returned: <b>${oauthErr}</b>. Please return to Discord and click Verify again.`, false));
+        }
         const code = url.searchParams.get('code');
         const stateRaw = url.searchParams.get('state');
         const state = verifyState(stateRaw);

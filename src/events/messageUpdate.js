@@ -12,7 +12,7 @@ module.exports = {
     snipes.edited.set(after.channelId, { before: before.content, after: after.content, author: after.author.username, avatar: after.author.displayAvatarURL(), at: Date.now() });
     if (await automod.handleMessage(after)) return; // edited messages are checked too
     await logger.sendLog(after.guild, 'messageEdit', ui.card({
-      icon: '✏️', title: 'Message edited', color: ui.colors.butter,
+      icon: '✏️', title: 'Message edited', token: 'highlight', guild: after.guild,
       author: { name: after.author.username, iconURL: after.author.displayAvatarURL() },
       fields: [{ name: 'Before', value: truncate(before.content || '(empty)', 1000), inline: false }, { name: 'After', value: truncate(after.content || '(empty)', 1000), inline: false }, { name: 'Channel', value: `<#${after.channelId}> [Jump](${after.url})` }],
     }), { sourceChannelId: after.channelId });

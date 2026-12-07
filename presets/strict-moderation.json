@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "prefix": ".",
+  "theme": { "preset": "teal-night" },
+  "moderation": {
+    "defaultReason": "Server rule violation",
+    "dmOnPunish": true,
+    "warnExpiryDays": 30,
+    "maxPurge": 200
+  },
+  "automod": {
+    "action": "timeout",
+    "timeoutMins": 30,
+    "filters": {
+      "spam": { "on": true, "limit": 4, "window": 5 },
+      "flood": { "on": true, "repeats": 2 },
+      "caps": { "on": true, "pct": 65, "min": 10 },
+      "invite": { "on": true },
+      "link": { "on": true },
+      "massmention": { "on": true, "limit": 4 },
+      "zalgo": { "on": true },
+      "ghostping": { "on": true },
+      "alt": { "on": true, "days": 7 },
+      "raid": { "on": true, "joins": 5, "window": 10 }
+    },
+    "antinuke": {
+      "on": true,
+      "limit": 3,
+      "window": 30,
+      "punishment": "quarantine",
+      "antiBot": true
+    }
+  }
+}

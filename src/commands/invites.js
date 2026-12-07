@@ -3,9 +3,10 @@ const { chunk, ts } = require('../core/util');
 const { paginate } = require('../core/pager');
 const { db } = require('../core/db');
 const I = require('../core/invites');
+const theme = require('../core/theme');
 const ui = require('../core/ui');
 
-const COLOR = ui.colors.sky;
+const COLOR = theme.get().soft;
 const USER = { name: 'user', type: 'user', description: 'Defaults to you' };
 const pub = (name, description, options, run) => ({ name, description, perms: [], options, run });
 const adm = (name, group, description, options, run) => ({ name, group, description, perms: ['ManageGuild'], options, run });

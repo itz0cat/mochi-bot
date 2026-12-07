@@ -22,7 +22,7 @@ module.exports = {
       .replaceAll('{prefix}', defaultPrefix)
       .replaceAll('{name}', brand.name);
 
-    console.log(`[mochi] Logged in as ${client.user.tag} in ${guildCount()} servers`);
+    console.log(`[kat] Logged in as ${client.user.tag} in ${guildCount()} servers`);
 
     // Sync bot username / avatar if changed in config.js or .env
     if (brand.name && client.user.username !== brand.name) {

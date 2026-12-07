@@ -14,6 +14,7 @@ const { respond, UserError } = require('../core/context');
 const { parseColor } = require('../core/util');
 const { parseEmbedJson } = require('../core/embedUtil');
 const V = require('../core/verification');
+const theme = require('../core/theme');
 const ui = require('../core/ui');
 
 function render(guild) {
@@ -22,7 +23,7 @@ function render(guild) {
     icon: '🛡️',
     title: 'OAuth2 Verification Setup Wizard',
     desc: 'Set up your customizable verification embed. When members click Verify, they authorize via Discord OAuth2 (`identify`, `email`, `guilds.join`) and automatically receive server access.',
-    color: V.COLOR,
+    color: theme.get(guild.id).soft,
     fields: [
       { name: '📢 Verification Channel', value: c.channelId ? `<#${c.channelId}>` : '*Not set*', inline: true },
       { name: '🎖️ Verified Role', value: c.roleId ? `<@&${c.roleId}>` : '*Auto / Default*', inline: true },
@@ -101,7 +102,7 @@ module.exports = {
           new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('desc').setLabel('Description').setStyle(TextInputStyle.Paragraph).setValue(cur.description || 'Click the button below to verify your Discord account and unlock access!').setRequired(false).setMaxLength(1500)),
           new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('color').setLabel('Hex Color (e.g. #a8e6cf)').setStyle(TextInputStyle.Short).setValue(cur.color ? `#${cur.color.toString(16).padStart(6, '0')}` : '#a8e6cf').setRequired(false).setMaxLength(10)),
           new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('image').setLabel('Image URL (optional)').setStyle(TextInputStyle.Short).setValue(cur.image || '').setRequired(false).setMaxLength(300)),
-          new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('footer').setLabel('Footer text (optional)').setStyle(TextInputStyle.Short).setValue(cur.footer || 'Powered by Mochi Verification').setRequired(false).setMaxLength(200))
+          new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('footer').setLabel('Footer text (optional)').setStyle(TextInputStyle.Short).setValue(cur.footer || 'Powered by Kat Verification').setRequired(false).setMaxLength(200))
         );
         return i.showModal(modal);
       }

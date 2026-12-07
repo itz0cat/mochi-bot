@@ -1,9 +1,11 @@
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const { db, kv } = require('./db');
 const { buildCustomEmbed } = require('./embedUtil');
+const { mergeDeep } = require('./util');
+const theme = require('./theme');
 const ui = require('./ui');
 
-const COLOR = ui.colors.matcha;
+const COLOR = theme.get().soft;
 const defaults = {
   enabled: true,
   channelId: null,
@@ -17,7 +19,7 @@ const defaults = {
 };
 
 const cfg = (gid) => kv.obj(gid, 'verification', defaults);
-const saveCfg = (gid, patch) => kv.set(gid, 'verification', { ...cfg(gid), ...patch });
+const saveCfg = (gid, patch) => kv.set(gid, 'verification', mergeDeep(cfg(gid), patch));
 
 function getPort() {
   return Number(process.env.OAUTH_PORT || process.env.PORT || 2039);
@@ -46,9 +48,9 @@ function panelMessage(guildId) {
       '• Quick one-click Discord OAuth2 verification',
       '• Automatically grants your access once completed',
     ].join('\n'),
-    color: COLOR,
-    footer: 'Powered by Mochi Verification',
-  });
+    color: theme.get(guildId).soft,
+    footer: 'Powered by Kat Verification',
+  }, {}, guildId);
 
   const btn = new ButtonBuilder()
     .setLabel(c.buttonLabel || 'Verify Account')
@@ -110,7 +112,7 @@ async function grantAccess(client, guildId, user, tokens) {
       let role = c.roleId && guild.roles.cache.get(c.roleId);
       if (!role && c.mode === 'role') {
         role = guild.roles.cache.find((r) => r.name.toLowerCase() === 'verified') ||
-          (await guild.roles.create({ name: 'Verified', color: COLOR, reason: 'Mochi OAuth2 Verification' }).catch(() => null));
+          (await guild.roles.create({ name: 'Verified', color: theme.get(guildId).soft, reason: 'Kat OAuth2 Verification' }).catch(() => null));
         if (role) saveCfg(guildId, { roleId: role.id });
       }
       if (role) {
@@ -122,7 +124,7 @@ async function grantAccess(client, guildId, user, tokens) {
       if (!c.unverifiedRoleId) {
         let role = guild.roles.cache.find((r) => r.name.toLowerCase() === 'verified');
         if (!role) {
-          role = await guild.roles.create({ name: 'Verified', color: COLOR, reason: 'Mochi OAuth2 Verification (Default)' }).catch(() => null);
+          role = await guild.roles.create({ name: 'Verified', color: theme.get(guildId).soft, reason: 'Kat OAuth2 Verification (Default)' }).catch(() => null);
         }
         if (role) {
           await member.roles.add(role, 'OAuth2 default verification completed').catch(() => {});

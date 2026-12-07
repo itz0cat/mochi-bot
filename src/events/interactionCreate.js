@@ -7,6 +7,13 @@ const ui = require('../core/ui');
 module.exports = {
   name: Events.InteractionCreate,
   async run(client, i) {
+    if (i.isAutocomplete()) {
+      const found = registry.resolveSlash(i);
+      if (found?.def?.autocomplete) {
+        try { await found.def.autocomplete(i); } catch {}
+      }
+      return;
+    }
     if (i.isChatInputCommand()) {
       const found = registry.resolveSlash(i);
       if (!found) return respond(i, ui.err('Unknown command', 'That command no longer exists.', 'Run /help to see what is available. The owner may need to redeploy commands.'));

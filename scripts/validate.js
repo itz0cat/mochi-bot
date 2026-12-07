@@ -1,4 +1,7 @@
-/** Checks the slash command payload against Discord's limits. Run: npm run validate */
+/** Checks the slash command payload against Discord's limits, docs freshness, and presets. Run: npm run validate */
+const fs = require('fs');
+const path = require('path');
+
 const NAME_RE = /^[-_\p{L}\p{N}\p{sc=Deva}\p{sc=Thai}]{1,32}$/u;
 
 function size(node) {
@@ -42,16 +45,49 @@ function validatePayload(body) {
   return out;
 }
 
-module.exports = { validatePayload, size };
+function checkDocsAndPresets() {
+  const problems = [];
+  const root = path.join(__dirname, '..');
+  const gen = require('./generate-config-docs');
+  const expected = {
+    'MASTER_CONFIG_GUIDE.md': gen.buildMarkdown(),
+    'master-config.schema.json': JSON.stringify(gen.buildJsonSchema(), null, 2) + '\n',
+    'master-config.example.json': JSON.stringify(gen.buildExample(), null, 2) + '\n',
+    'master-config.minimal.json': JSON.stringify(gen.buildMinimal(), null, 2) + '\n',
+  };
+  for (const [name, content] of Object.entries(expected)) {
+    const p = path.join(root, name);
+    if (!fs.existsSync(p) || fs.readFileSync(p, 'utf8') !== content) {
+      problems.push(`${name} is out of date with src/core/configSchema.js. Run: node scripts/generate-config-docs.js`);
+    }
+  }
+
+  const { validateConfig } = require('../src/core/configSchema');
+  const presetsDir = path.join(root, 'presets');
+  if (fs.existsSync(presetsDir)) {
+    for (const f of fs.readdirSync(presetsDir).filter((x) => x.endsWith('.json'))) {
+      try {
+        const data = JSON.parse(fs.readFileSync(path.join(presetsDir, f), 'utf8'));
+        const errs = validateConfig(data);
+        for (const e of errs) problems.push(`presets/${f}: ${e}`);
+      } catch (err) {
+        problems.push(`presets/${f}: invalid JSON (${err.message})`);
+      }
+    }
+  }
+  return problems;
+}
+
+module.exports = { validatePayload, size, checkDocsAndPresets };
 
 if (require.main === module) {
   const registry = require('../src/core/registry');
   registry.loadAll();
   const body = registry.slashPayload();
-  const problems = validatePayload(body);
-  const subs = [...registry.commands.values()].reduce((n, d) => n + (d.subs ? d.subs.length : 1), 0);
+  const problems = [...validatePayload(body), ...checkDocsAndPresets()];
+  const subs = [...registry.commands.values()].filter((d) => !d.hidden).reduce((n, d) => n + (d.subs ? d.subs.length : 1), 0);
   console.log(`Top-level slash commands: ${body.length} / 100   (${subs} commands in total)`);
   for (const cmd of body) if (cmd.options?.some((o) => o.type === 1 || o.type === 2)) console.log(`  /${cmd.name}: ${size(cmd)} / 8000`);
   if (problems.length) { console.error('PROBLEMS:\n - ' + problems.join('\n - ')); process.exit(1); }
-  console.log('OK: everything is within Discord limits.');
+  console.log('OK: everything is within Discord limits, docs are up to date, and presets are valid.');
 }

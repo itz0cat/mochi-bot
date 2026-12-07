@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "prefix": ".",
+  "theme": { "preset": "sunset-dark" },
+  "events": {
+    "invites": 2,
+    "messages": 50,
+    "voiceMinutes": 15,
+    "templates": {
+      "daily": { "prize": "Daily Nitro Drop", "duration": "24h", "winners": 1 },
+      "flash": { "prize": "Flash Event Prize", "duration": "30m", "winners": 2 }
+    }
+  },
+  "invites": {
+    "log": true,
+    "minAge": 3
+  },
+  "automod": {
+    "action": "timeout",
+    "timeoutMins": 10,
+    "filters": {
+      "spam": { "on": true, "limit": 5, "window": 5 },
+      "invite": { "on": true },
+      "raid": { "on": true, "joins": 6, "window": 10 }
+    }
+  }
+}

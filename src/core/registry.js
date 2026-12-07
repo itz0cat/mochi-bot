@@ -13,6 +13,7 @@ function optionJSON(o) {
   const j = { type: TYPES[o.type], name: o.name, description: o.description };
   if (!j.type) throw new Error(`option "${o.name}": unknown type "${o.type}"`);
   if (o.required) j.required = true;
+  if (o.autocomplete) j.autocomplete = true;
   if (o.choices) j.choices = o.choices.map((c) => (Array.isArray(c) ? { name: c[0], value: c[1] } : { name: String(c), value: c }));
   if (o.min != null) j[o.type === 'string' ? 'min_length' : 'min_value'] = o.min;
   if (o.max != null) j[o.type === 'string' ? 'max_length' : 'max_value'] = o.max;

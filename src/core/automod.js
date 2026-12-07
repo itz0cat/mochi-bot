@@ -4,9 +4,10 @@ const { can } = require('./perms');
 const { setLockdown } = require('./lock');
 const cases = require('./cases');
 const invites = require('./invites');
+const theme = require('./theme');
 const ui = require('./ui');
 
-const COLOR = ui.colors.lavender;
+const COLOR = theme.get().error;
 const defaults = {
   filters: {
     spam: { on: false, limit: 5, window: 5 },
@@ -38,7 +39,13 @@ const update = (gid, fn) => { const c = cfg(gid); fn(c); return save(gid, c); };
 const spamLog = new Map();   // guild:user -> [timestamps]
 const floodLog = new Map();  // guild:user -> [{text, t}]
 const joinLog = new Map();   // guild -> [timestamps]
-setInterval(() => { const cut = Date.now() - 120_000; for (const [k, v] of spamLog) { const keep = v.filter((t) => t > cut); keep.length ? spamLog.set(k, keep) : spamLog.delete(k); } for (const [k, v] of floodLog) { const keep = v.filter((e) => e.t > cut); keep.length ? floodLog.set(k, keep) : floodLog.delete(k); } }, 60_000).unref();
+setInterval(() => {
+  const cut = Date.now() - 120_000;
+  for (const [k, v] of spamLog) { const keep = v.filter((t) => t > cut); keep.length ? spamLog.set(k, keep) : spamLog.delete(k); }
+  for (const [k, v] of floodLog) { const keep = v.filter((e) => e.t > cut); keep.length ? floodLog.set(k, keep) : floodLog.delete(k); }
+  for (const [k, v] of joinLog) { const keep = v.filter((t) => t > cut); keep.length ? joinLog.set(k, keep) : joinLog.delete(k); }
+  for (const [k, v] of actions) { const keep = v.filter((t) => t > cut - 180_000); keep.length ? actions.set(k, keep) : actions.delete(k); }
+}, 60_000).unref();
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const INVITE_RE = /(?:discord\.gg|discord(?:app)?\.com\/invite|dsc\.gg)\/([\w-]+)/i;
@@ -142,7 +149,7 @@ async function handleJoin(member) {
   }
 
   const kickNew = async (why, text) => {
-    await member.send({ embeds: [ui.card({ icon: '🛡️', title: `You could not join ${guild.name}`, desc: text, color: ui.colors.cherry })] }).catch(() => {});
+    await member.send({ embeds: [ui.card({ icon: '🛡️', title: `You could not join ${guild.name}`, desc: text, token: 'error', guild })] }).catch(() => {});
     if (member.kickable) await member.kick(why).catch(() => {});
     await cases.record(guild, { userId: member.id, modId: guild.members.me.id, type: 'automod', reason: `${why}. Kicked.` });
     return true;

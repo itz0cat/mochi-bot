@@ -1,20 +1,22 @@
 const { ActionRowBuilder, StringSelectMenuBuilder, PermissionFlagsBits: P } = require('discord.js');
 const { respond, UserError } = require('../core/context');
+const { brand } = require('../config');
+const theme = require('../core/theme');
 const ui = require('../core/ui');
 
 function render(guild) {
   const embed = ui.card({
     icon: '🪄',
-    title: 'Mochi Setup Wizard Hub',
+    title: `${brand.name} Setup Wizard Hub`,
     desc: 'Pick any module below to launch its interactive setup wizard right here.',
-    color: ui.colors.strawberry,
+    color: theme.get(guild?.id).primary,
     fields: [
       { name: '🎉 Events & Giveaways', value: 'Create giveaways/drops with custom embeds & reqs', inline: true },
-      { name: '🎫 Ticket System', value: 'Roti-style panel embed, roles & categories', inline: true },
+      { name: '🎫 Ticket System', value: 'Custom panel embed, roles, forms & categories', inline: true },
       { name: '🛡️ OAuth2 Verification', value: 'Custom embed + Discord OAuth2 role access', inline: true },
       { name: '📺 YouTube SubVerify', value: 'Screenshot OCR verification + sticky guide', inline: true },
-      { name: '🚨 Anti-Nuke (Wick-Style)', value: 'Protect against rogue admins & bot raids', inline: true },
-      { name: '🛡️ AutoMod (Wick-Style)', value: 'Spam, flood, caps, links & raid presets', inline: true },
+      { name: '🚨 Anti-Nuke', value: 'Protect against rogue admins & bot raids', inline: true },
+      { name: '🛡️ AutoMod', value: 'Spam, flood, caps, links & raid presets', inline: true },
     ],
     hint: 'You can also open each wizard directly with /giveaway wizard, /ticket wizard, /verification, /antinuke, /automod wizard, or .subverify.',
   });
@@ -28,8 +30,8 @@ function render(guild) {
         { label: 'Ticket Setup Wizard', value: 'twizard', emoji: '🎫', description: 'Configure ticket roles, channels & custom panel embed' },
         { label: 'OAuth2 Verification Wizard', value: 'vwizard', emoji: '🛡️', description: 'Setup OAuth2 verify button, scopes & access mode' },
         { label: 'YouTube SubVerify Wizard', value: 'subverify', emoji: '📺', description: 'Setup screenshot subscription verification' },
-        { label: 'Anti-Nuke Wizard (Wick-Style)', value: 'anwizard', emoji: '🚨', description: 'Configure anti-nuke thresholds, quarantine & whitelist' },
-        { label: 'AutoMod Wizard (Wick-Style)', value: 'amwizard', emoji: '🛡️', description: 'Configure spam, invite, raid filters & presets' },
+        { label: 'Anti-Nuke Wizard', value: 'anwizard', emoji: '🚨', description: 'Configure anti-nuke thresholds, quarantine & whitelist' },
+        { label: 'AutoMod Wizard', value: 'amwizard', emoji: '🛡️', description: 'Configure spam, invite, raid filters & presets' },
       ])
   );
 

@@ -4,9 +4,10 @@ const { parseDuration, fmtDuration, parseColor, chunk, idsFrom, truncate, ts } =
 const { paginate } = require('../core/pager');
 const { db, kv } = require('../core/db');
 const scheduler = require('../core/scheduler');
+const theme = require('../core/theme');
 const ui = require('../core/ui');
 
-const COLOR = ui.colors.lavender;
+const COLOR = theme.get().soft;
 const adm = (name, group, description, options, run, extra = {}) => ({ name, group, description, options, run, ...extra });
 const ROLE = (d = 'Which role') => ({ name: 'role', type: 'role', required: true, description: d });
 const USER = (d = 'Which member') => ({ name: 'user', type: 'user', required: true, description: d });

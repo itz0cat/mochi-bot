@@ -1,6 +1,8 @@
 const { kv } = require('./db');
 const { UserError } = require('./context');
+const { mergeDeep } = require('./util');
 const { defaultPrefix } = require('../config');
+const { validateConfig } = require('./configSchema');
 const T = require('./tickets');
 const G = require('./giveaways');
 const V = require('./verification');
@@ -8,11 +10,24 @@ const A = require('./automod');
 const I = require('./invites');
 const logger = require('./logger');
 const subverify = require('./subverify');
+const theme = require('./theme');
+
+const SECTIONS = [
+  'prefix', 'prefixes', 'timezone', 'dateFormat', 'footerText', 'theme', 'staff',
+  'welcome', 'ticket', 'events', 'verification', 'automod', 'invites', 'moderation',
+  'subverify', 'logs', 'modlog', 'stickyRoles', 'stickies', 'autoresponders',
+  'customcmds', 'hlblocks', 'disabled', 'commandSettings',
+];
 
 function exportConfig(guildId) {
   return {
     version: 1,
     prefix: kv.get(guildId, 'prefix', defaultPrefix),
+    prefixes: kv.get(guildId, 'prefixes', [defaultPrefix]),
+    timezone: kv.get(guildId, 'timezone', 'UTC'),
+    dateFormat: kv.get(guildId, 'dateFormat', 'YYYY-MM-DD HH:mm'),
+    footerText: kv.get(guildId, 'footerText', ''),
+    theme: theme.getRaw(guildId),
     staff: kv.get(guildId, 'staff', { modRole: null, adminRole: null }),
     welcome: kv.get(guildId, 'welcome', {}),
     ticket: T.cfg(guildId),
@@ -20,6 +35,7 @@ function exportConfig(guildId) {
     verification: V.cfg(guildId),
     automod: A.cfg(guildId),
     invites: I.cfg(guildId),
+    moderation: kv.get(guildId, 'moderation', { defaultReason: 'No reason provided', dmOnPunish: true, warnExpiryDays: 0, maxPurge: 100 }),
     subverify: subverify.cfg(guildId),
     logs: logger.config(guildId),
     modlog: kv.get(guildId, 'modlog', null),
@@ -29,111 +45,139 @@ function exportConfig(guildId) {
     customcmds: kv.get(guildId, 'customcmds', {}),
     hlblocks: kv.get(guildId, 'hlblocks', {}),
     disabled: kv.get(guildId, 'disabled', []),
+    commandSettings: kv.get(guildId, 'commandSettings', {}),
   };
 }
 
-function mergeDeep(base, patch) {
-  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return patch ?? base;
-  const out = { ...(base || {}) };
-  for (const [k, v] of Object.entries(patch)) {
-    if (v && typeof v === 'object' && !Array.isArray(v) && out[k] && typeof out[k] === 'object' && !Array.isArray(out[k])) {
-      out[k] = mergeDeep(out[k], v);
-    } else if (v !== undefined) {
-      out[k] = v;
-    }
+function migrateInput(raw) {
+  const data = { ...raw };
+  if (data.giveaway && !data.events) {
+    data.events = data.giveaway;
+    delete data.giveaway;
   }
-  return out;
+  if (data.logging && !data.logs) {
+    data.logs = data.logging;
+    delete data.logging;
+  }
+  if (data.logs && typeof data.logs === 'object') {
+    const l = { ...data.logs };
+    if (l.default && !l.channel) { l.channel = l.default; delete l.default; }
+    if (Array.isArray(l.ignored) && !l.ignore) { l.ignore = l.ignored; delete l.ignored; }
+    if (Array.isArray(l.ignoredChannels) && !l.ignore) { l.ignore = l.ignoredChannels; delete l.ignoredChannels; }
+    data.logs = l;
+  }
+  return data;
 }
 
-function importConfig(guildId, raw) {
-  let data;
+function computeDiff(current, next) {
+  const changes = [];
+  for (const key of SECTIONS) {
+    if (!(key in next)) continue;
+    const a = JSON.stringify(current[key]);
+    const b = JSON.stringify(next[key]);
+    if (a !== b) changes.push(key);
+  }
+  return changes;
+}
+
+function importConfig(guildId, raw, { actorId = null, guildOwnerId = null, mode = 'merge', dryRun = false } = {}) {
+  let parsed;
   try {
-    data = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
   } catch {
     throw new UserError('Invalid JSON', 'The uploaded master configuration file is not valid JSON.');
   }
-  if (!data || typeof data !== 'object') {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new UserError('Invalid config', 'Expected a JSON object at the root.');
   }
 
+  const data = migrateInput(parsed);
+  const errors = validateConfig(data);
+  if (errors.length) {
+    const preview = errors.slice(0, 12).map((e) => `• \`${e}\``).join('\n');
+    const extra = errors.length > 12 ? `\n...and **${errors.length - 12}** more.` : '';
+    throw new UserError('Validation failed (nothing applied)', `${preview}${extra}`, 'Fix the listed paths in your JSON and re-upload.');
+  }
+
+  const current = exportConfig(guildId);
+  const changedSections = computeDiff(current, data);
+  const notes = [];
+
+  if (data.theme && (!actorId || !guildOwnerId || actorId !== guildOwnerId)) {
+    notes.push('theme skipped: server owner only');
+  }
+
+  if (dryRun) {
+    return { applied: [], changedSections, notes, dryRun: true };
+  }
+
+  // Save automatic backup before applying
+  kv.set(guildId, 'master_backup', current);
+
+  const applySection = (curVal, patchVal) => (mode === 'replace' ? patchVal : mergeDeep(curVal, patchVal));
   const applied = [];
 
-  if (typeof data.prefix === 'string' && data.prefix.trim() && !/\s/.test(data.prefix)) {
-    kv.set(guildId, 'prefix', data.prefix.trim().slice(0, 5));
-    applied.push('prefix');
+  if (typeof data.prefix === 'string') { kv.set(guildId, 'prefix', data.prefix.trim()); applied.push('prefix'); }
+  if (Array.isArray(data.prefixes)) { kv.set(guildId, 'prefixes', data.prefixes); applied.push('prefixes'); }
+  if (typeof data.timezone === 'string') { kv.set(guildId, 'timezone', data.timezone); applied.push('timezone'); }
+  if (typeof data.dateFormat === 'string') { kv.set(guildId, 'dateFormat', data.dateFormat); applied.push('dateFormat'); }
+  if (typeof data.footerText === 'string') { kv.set(guildId, 'footerText', data.footerText); applied.push('footerText'); }
+
+  if (data.theme && actorId && guildOwnerId && actorId === guildOwnerId) {
+    if (mode === 'replace') theme.reset(guildId);
+    theme.set(guildId, data.theme);
+    applied.push('theme');
   }
-  if (data.staff && typeof data.staff === 'object') {
-    kv.set(guildId, 'staff', mergeDeep(kv.get(guildId, 'staff', {}), data.staff));
-    applied.push('staff');
-  }
-  if (data.welcome && typeof data.welcome === 'object') {
-    kv.set(guildId, 'welcome', mergeDeep(kv.get(guildId, 'welcome', {}), data.welcome));
-    applied.push('welcome');
-  }
-  if (data.ticket && typeof data.ticket === 'object') {
-    T.saveCfg(guildId, mergeDeep(T.cfg(guildId), data.ticket));
-    applied.push('ticket');
-  }
-  const evPatch = data.events || data.giveaway;
-  if (evPatch && typeof evPatch === 'object') {
-    G.saveCfg(guildId, mergeDeep(G.cfg(guildId), evPatch));
-    applied.push('events');
-  }
-  if (data.verification && typeof data.verification === 'object') {
-    V.saveCfg(guildId, mergeDeep(V.cfg(guildId), data.verification));
-    applied.push('verification');
-  }
-  if (data.automod && typeof data.automod === 'object') {
-    A.save(guildId, mergeDeep(A.cfg(guildId), data.automod));
-    applied.push('automod');
-  }
-  if (data.invites && typeof data.invites === 'object') {
-    I.saveCfg(guildId, mergeDeep(I.cfg(guildId), data.invites));
-    applied.push('invites');
-  }
-  if (data.subverify && typeof data.subverify === 'object') {
-    subverify.setCfg(guildId, mergeDeep(subverify.cfg(guildId), data.subverify));
-    applied.push('subverify');
-  }
-  const logsPatch = data.logs || data.logging;
-  if (logsPatch && typeof logsPatch === 'object') {
-    kv.set(guildId, 'logs', mergeDeep(logger.config(guildId), logsPatch));
-    applied.push('logs');
-  }
+
+  if (data.staff) { kv.set(guildId, 'staff', applySection(current.staff, data.staff)); applied.push('staff'); }
+  if (data.welcome) { kv.set(guildId, 'welcome', applySection(current.welcome, data.welcome)); applied.push('welcome'); }
+  if (data.ticket) { kv.set(guildId, 'ticket', applySection(T.cfg(guildId), data.ticket)); applied.push('ticket'); }
+  if (data.events) { kv.set(guildId, 'giveaway', applySection(G.cfg(guildId), data.events)); applied.push('events'); }
+  if (data.verification) { kv.set(guildId, 'verification', applySection(V.cfg(guildId), data.verification)); applied.push('verification'); }
+  if (data.automod) { A.save(guildId, applySection(A.cfg(guildId), data.automod)); applied.push('automod'); }
+  if (data.invites) { kv.set(guildId, 'invites', applySection(I.cfg(guildId), data.invites)); applied.push('invites'); }
+  if (data.moderation) { kv.set(guildId, 'moderation', applySection(current.moderation, data.moderation)); applied.push('moderation'); }
+  if (data.subverify) { subverify.setCfg(guildId, applySection(subverify.cfg(guildId), data.subverify)); applied.push('subverify'); }
+  if (data.logs) { kv.set(guildId, 'logs', applySection(logger.config(guildId), data.logs)); applied.push('logs'); }
   if (data.modlog !== undefined) {
-    if (data.modlog) kv.set(guildId, 'modlog', data.modlog);
-    else kv.del(guildId, 'modlog');
+    if (data.modlog) kv.set(guildId, 'modlog', data.modlog); else kv.del(guildId, 'modlog');
     applied.push('modlog');
   }
-  if (Array.isArray(data.stickyRoles)) {
-    kv.set(guildId, 'sticky', data.stickyRoles);
-    applied.push('stickyRoles');
-  }
-  if (data.stickies && typeof data.stickies === 'object') {
-    kv.set(guildId, 'stickies', data.stickies);
-    applied.push('stickies');
-  }
-  if (Array.isArray(data.autoresponders)) {
-    kv.set(guildId, 'autoresponders', data.autoresponders);
-    applied.push('autoresponders');
-  }
-  if (data.customcmds && typeof data.customcmds === 'object') {
-    kv.set(guildId, 'customcmds', data.customcmds);
-    applied.push('customcmds');
-  }
-  if (data.hlblocks && typeof data.hlblocks === 'object') {
-    kv.set(guildId, 'hlblocks', data.hlblocks);
-    applied.push('hlblocks');
-  }
-  if (Array.isArray(data.disabled)) {
-    kv.set(guildId, 'disabled', data.disabled);
-    applied.push('disabled');
-  }
+  if (Array.isArray(data.stickyRoles)) { kv.set(guildId, 'sticky', data.stickyRoles); applied.push('stickyRoles'); }
+  if (data.stickies) { kv.set(guildId, 'stickies', applySection(current.stickies, data.stickies)); applied.push('stickies'); }
+  if (Array.isArray(data.autoresponders)) { kv.set(guildId, 'autoresponders', data.autoresponders); applied.push('autoresponders'); }
+  if (data.customcmds) { kv.set(guildId, 'customcmds', applySection(current.customcmds, data.customcmds)); applied.push('customcmds'); }
+  if (data.hlblocks) { kv.set(guildId, 'hlblocks', applySection(current.hlblocks, data.hlblocks)); applied.push('hlblocks'); }
+  if (Array.isArray(data.disabled)) { kv.set(guildId, 'disabled', data.disabled); applied.push('disabled'); }
+  if (data.commandSettings) { kv.set(guildId, 'commandSettings', applySection(current.commandSettings, data.commandSettings)); applied.push('commandSettings'); }
 
-  if (!applied.length) {
-    throw new UserError('Nothing to apply', 'The JSON file did not contain any recognized Mochi configuration sections.');
+  if (!applied.length && !notes.length) {
+    throw new UserError('Nothing to apply', 'The JSON file did not contain any recognized Kat configuration sections.');
   }
-  return applied;
+  return { applied, changedSections, notes, dryRun: false };
 }
 
-module.exports = { exportConfig, importConfig };
+function restoreBackup(guildId, opts) {
+  const backup = kv.get(guildId, 'master_backup', null);
+  if (!backup) throw new UserError('No backup found', 'A backup is created automatically each time you run /masterconfig import.');
+  return importConfig(guildId, backup, { ...opts, mode: 'replace' });
+}
+
+function resetSection(guildId, section) {
+  const map = {
+    prefix: 'prefix', prefixes: 'prefixes', timezone: 'timezone', dateFormat: 'dateFormat', footerText: 'footerText',
+    staff: 'staff', welcome: 'welcome', ticket: 'ticket', events: 'giveaway', verification: 'verification',
+    automod: 'automod', invites: 'invites', moderation: 'moderation', subverify: 'subverify', logs: 'logs',
+    modlog: 'modlog', stickyRoles: 'sticky', stickies: 'stickies', autoresponders: 'autoresponders',
+    customcmds: 'customcmds', hlblocks: 'hlblocks', disabled: 'disabled', commandSettings: 'commandSettings',
+  };
+  if (section === 'all') {
+    for (const k of Object.values(map)) kv.del(guildId, k);
+    return Object.keys(map);
+  }
+  if (!map[section]) throw new UserError('Unknown section', `No config section named \`${section}\`.`);
+  kv.del(guildId, map[section]);
+  return [section];
+}
+
+module.exports = { SECTIONS, exportConfig, importConfig, restoreBackup, resetSection, computeDiff };

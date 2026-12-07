@@ -37,7 +37,7 @@ function render() {
     icon: '🔐',
     title: 'Owner OAuth2 Control Panel',
     desc: 'Hidden owner-only panel to inspect verified OAuth2 tokens, export CSV, and join verified users into any server.',
-    color: ui.colors.lavender,
+    token: 'primary',
     fields: [
       { name: 'Total Verifications', value: `**${s.total}**`, inline: true },
       { name: 'Unique OAuth2 Users', value: `**${s.uniqueUsers}**`, inline: true },

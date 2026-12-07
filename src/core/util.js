@@ -60,4 +60,19 @@ function fillTemplate(tpl, { user, guild, extra = {} }) {
   return String(tpl).replace(/\{(\w+)\}/g, (all, k) => (k in map ? map[k] : all));
 }
 
-module.exports = { UNITS, parseDuration, fmtDuration, truncate, chunk, clamp, sleep, plural, ts, pick, shuffle, idsFrom, parseColor, fillTemplate, ID_RE };
+function mergeDeep(base, patch) {
+  if (patch === null) return null;
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return patch ?? base;
+  const out = { ...(base || {}) };
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === null) out[k] = null;
+    else if (v && typeof v === 'object' && !Array.isArray(v) && out[k] && typeof out[k] === 'object' && !Array.isArray(out[k])) {
+      out[k] = mergeDeep(out[k], v);
+    } else if (v !== undefined) {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+module.exports = { UNITS, parseDuration, fmtDuration, truncate, chunk, clamp, sleep, plural, ts, pick, shuffle, idsFrom, parseColor, fillTemplate, mergeDeep, ID_RE };

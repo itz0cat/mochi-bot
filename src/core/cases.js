@@ -40,7 +40,7 @@ function caseEmbed(c) {
       ['When', ts(c.created_at)],
       ['Ends', c.expires_at ? ts(c.expires_at) : null],
     ]),
-    color: ui.colors.lavender,
+    color: undefined, token: 'error', guildId: c.guild_id,
   });
 }
 

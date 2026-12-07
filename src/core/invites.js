@@ -1,12 +1,13 @@
 const { PermissionFlagsBits: P } = require('discord.js');
 const { db, kv } = require('./db');
-const { ts } = require('./util');
+const { ts, mergeDeep } = require('./util');
+const theme = require('./theme');
 const ui = require('./ui');
 
-const COLOR = ui.colors.sky;
+const COLOR = theme.get().soft;
 const defaults = { channel: null, log: true, minAge: 0, blacklist: [], ranks: [] };
 const cfg = (gid) => kv.obj(gid, 'invites', defaults);
-const saveCfg = (gid, patch) => kv.set(gid, 'invites', { ...cfg(gid), ...patch });
+const saveCfg = (gid, patch) => kv.set(gid, 'invites', mergeDeep(cfg(gid), patch));
 
 const cache = new Map(); // guildId -> Map(code -> uses)  (plus "vanity")
 
@@ -109,7 +110,7 @@ async function onLeave(member) {
   const c = cfg(guild.id);
   if (row.inviter_id && !row.fake && !c.blacklist.includes(row.inviter_id)) bump(guild.id, row.inviter_id, 'leaves');
   await postLog(guild, ui.card({
-    icon: '👋', title: `${member.user.username} left`, color: ui.colors.butter,
+    icon: '👋', title: `${member.user.username} left`, token: 'highlight', guild,
     desc: row.inviter_id ? `They were invited by <@${row.inviter_id}>, who now has ${statsOf(guild.id, row.inviter_id).total} invites.` : 'I do not know who invited them.',
     hint: `Joined ${ts(row.joined_at)}`,
   }));

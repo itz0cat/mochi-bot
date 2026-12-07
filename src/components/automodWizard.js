@@ -7,6 +7,7 @@ const {
 } = require('discord.js');
 const { respond, UserError } = require('../core/context');
 const A = require('../core/automod');
+const theme = require('../core/theme');
 const ui = require('../core/ui');
 
 const ACTIONS = ['delete', 'timeout', 'warn', 'kick', 'ban'];
@@ -31,9 +32,9 @@ function render(guild) {
 
   const embed = ui.card({
     icon: '🛡️',
-    title: 'Wick-Style AutoMod Wizard',
+    title: 'AutoMod Setup Wizard',
     desc: `${filterList}`,
-    color: A.COLOR,
+    color: theme.get(guild.id).error,
     fields: [
       { name: '⚖️ Punishment', value: `\`${c.action === 'timeout' ? `timeout ${c.timeoutMins}m` : c.action}\``, inline: true },
       { name: '🚨 Raid Mode', value: c.raidmode ? '🔴 `ON`' : '🟢 `OFF`', inline: true },
@@ -57,10 +58,10 @@ function render(guild) {
   const presetMenu = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder()
       .setCustomId('amwizard:preset')
-      .setPlaceholder('Apply a Wick-Style Protection Preset')
+      .setPlaceholder('Apply a Protection Preset')
       .addOptions([
         { label: 'Light Protection', value: 'light', emoji: '🌿', description: 'Spam, Mass Mention, Ghost Ping (Delete)' },
-        { label: 'Standard (Wick Style)', value: 'wick', emoji: '🛡️', description: 'Spam, Flood, Caps, Invites, Mentions, Zalgo, Raid (Timeout 10m)' },
+        { label: 'Standard Protection', value: 'standard', emoji: '🛡️', description: 'Spam, Flood, Caps, Invites, Mentions, Zalgo, Raid (Timeout 10m)' },
         { label: 'Strict Lockdown', value: 'strict', emoji: '🔒', description: 'All filters ON including Links & Alt Accounts (Timeout 30m)' },
         { label: 'Turn All Filters Off', value: 'off', emoji: '⚪', description: 'Disable every AutoMod filter' },
       ])
@@ -98,7 +99,7 @@ module.exports = {
           if (p === 'light') {
             c.filters.spam.on = true; c.filters.massmention.on = true; c.filters.ghostping.on = true;
             c.action = 'delete';
-          } else if (p === 'wick') {
+          } else if (p === 'standard' || p === 'wick') {
             for (const k of ['spam', 'flood', 'caps', 'invite', 'massmention', 'zalgo', 'ghostping', 'raid']) c.filters[k].on = true;
             c.action = 'timeout'; c.timeoutMins = 10;
           } else if (p === 'strict') {

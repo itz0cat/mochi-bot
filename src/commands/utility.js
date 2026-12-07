@@ -4,9 +4,10 @@ const { evaluate } = require('../core/calc');
 const { db, kv } = require('../core/db');
 const scheduler = require('../core/scheduler');
 const snipes = require('../core/snipes');
+const theme = require('../core/theme');
 const ui = require('../core/ui');
 
-const COLOR = ui.colors.sky;
+const COLOR = theme.get().primary;
 const NUM = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣'];
 const sub = (name, description, options, run, extra = {}) => ({ name, description, options, run, ...extra });
 
@@ -14,7 +15,7 @@ scheduler.on('reminder', async (client, row) => {
   const { text, channelId } = row.data;
   const user = await client.users.fetch(row.target_id).catch(() => null);
   if (!user) return;
-  const embed = ui.card({ icon: '⏰', title: 'Reminder', desc: text, color: ui.colors.butter });
+  const embed = ui.card({ icon: '⏰', title: 'Reminder', desc: text, token: 'highlight' });
   const sent = await user.send({ embeds: [embed] }).then(() => true).catch(() => false);
   if (!sent && channelId) {
     const ch = await client.channels.fetch(channelId).catch(() => null);
@@ -61,7 +62,7 @@ module.exports = {
         { name: 'footer', type: 'string', max: 200, description: 'Small text at the bottom' }, { name: 'channel', type: 'channel', channelTypes: ['text', 'news'], description: 'Defaults to this channel' },
       ],
       async run(ctx) {
-        const color = ctx.str('color') ? parseColor(ctx.str('color')) : ui.colors.strawberry;
+        const color = ctx.str('color') ? parseColor(ctx.str('color')) : theme.get(ctx.guild?.id).primary;
         if (color === null) throw new UserError('Invalid colour', 'Use a hex code like #ffb7d5, or a name like pink, blue or purple.');
         if (ctx.str('image') && !/^https?:\/\//.test(ctx.str('image'))) throw new UserError('Invalid image', 'The image must be a link starting with http.');
         const ch = ctx.chan('channel') || ctx.channel;
@@ -79,7 +80,7 @@ module.exports = {
         const ch = ctx.chan('channel') || ctx.channel; const role = ctx.role('role'); const ping = ctx.str('ping');
         const content = role ? `<@&${role.id}>` : ping ? `@${ping}` : undefined;
         await ch.send({
-          content, embeds: [ui.card({ icon: '📣', title: ctx.str('title') || 'Announcement', desc: ctx.str('message'), color: ui.colors.peach, footer: `From ${ctx.author.username}` })],
+          content, embeds: [ui.card({ icon: '📣', title: ctx.str('title') || 'Announcement', desc: ctx.str('message'), token: 'highlight', footer: `From ${ctx.author.username}` })],
           allowedMentions: role ? { roles: [role.id] } : ping ? { parse: ['everyone'] } : { parse: [] },
         });
         await ctx.reply(ui.ok('Announcement posted', ch.id === ctx.channel.id ? undefined : `Posted in ${ch}.`), { ephemeral: true });
@@ -148,7 +149,7 @@ module.exports = {
         }, { perms: [] }),
         sub('list', 'See your reminders', [], async (ctx) => {
           const list = scheduler.listWhere('reminder', ctx.guild?.id ?? 'dm', ctx.author.id);
-          await ctx.reply(ui.card({ icon: '⏰', title: 'Your reminders', desc: list.length ? list.map((r, i) => `**${i + 1}.** ${ts(r.run_at)}: ${truncate(r.data.text, 100)}`).join('\n') : 'No reminders yet.', hint: list.length ? 'Remove one with /reminder delete.' : 'Set one with /reminder add.', color: ui.colors.butter }), { ephemeral: true });
+          await ctx.reply(ui.card({ icon: '⏰', title: 'Your reminders', desc: list.length ? list.map((r, i) => `**${i + 1}.** ${ts(r.run_at)}: ${truncate(r.data.text, 100)}`).join('\n') : 'No reminders yet.', hint: list.length ? 'Remove one with /reminder delete.' : 'Set one with /reminder add.', token: 'highlight' }), { ephemeral: true });
         }, { perms: [] }),
         sub('delete', 'Remove a reminder by its number in your list', [{ name: 'number', type: 'int', required: true, min: 1, description: 'Number from /reminder list' }], async (ctx) => {
           const list = scheduler.listWhere('reminder', ctx.guild?.id ?? 'dm', ctx.author.id);
@@ -212,7 +213,7 @@ module.exports = {
           const all = kv.get(ctx.guild.id, 'stickies', {});
           const old = all[ctx.channel.id];
           if (old?.msgId) await ctx.channel.messages.delete(old.msgId).catch(() => {});
-          const msg = await ctx.channel.send({ embeds: [ui.card({ icon: '📌', title: 'Sticky', desc: ctx.str('message'), color: ui.colors.butter })] });
+          const msg = await ctx.channel.send({ embeds: [ui.card({ icon: '📌', title: 'Sticky', desc: ctx.str('message'), token: 'highlight', guild: ctx.guild })] });
           all[ctx.channel.id] = { text: ctx.str('message'), msgId: msg.id }; kv.set(ctx.guild.id, 'stickies', all);
           await ctx.reply(ui.ok('Sticky message set', 'It will move to the bottom whenever someone chats.'), { ephemeral: true });
         }),

@@ -4,9 +4,10 @@ const T = require('../core/tickets');
 const { truncate, parseColor } = require('../core/util');
 const { parseEmbedAttachment } = require('../core/embedUtil');
 const twizard = require('../components/ticketWizard');
+const theme = require('../core/theme');
 const ui = require('../core/ui');
 
-const COLOR = ui.colors.sky;
+const COLOR = theme.get().primary;
 
 function inTicket(ctx) {
   const t = T.byChannel(ctx.channel.id);
@@ -25,7 +26,7 @@ module.exports = {
     groups: {},
     subs: [
       {
-        name: 'wizard', description: 'Interactive Roti-style ticket setup & custom embed wizard', perms: ['ManageGuild'],
+        name: 'wizard', description: 'Interactive ticket setup & custom embed wizard', perms: ['ManageGuild'],
         async run(ctx) {
           await ctx.reply(twizard.render(ctx.guild), { ephemeral: true });
         },
@@ -75,7 +76,7 @@ module.exports = {
           const g = ctx.guild;
           const reason = `Ticket setup by ${ctx.author.tag}`;
           try {
-            const role = ctx.role('staff_role') || (await g.roles.create({ name: 'Ticket support', color: 0xaed9f7, mentionable: true, reason }));
+            const role = ctx.role('staff_role') || (await g.roles.create({ name: 'Ticket support', color: theme.get(g.id).primary, mentionable: true, reason }));
             const category = ctx.chan('category') || (await g.channels.create({
               name: 'Tickets', type: ChannelType.GuildCategory, reason,
               permissionOverwrites: [
@@ -154,7 +155,7 @@ module.exports = {
         async run(ctx) {
           const t = inTicket(ctx);
           staffOnly(ctx);
-          await ctx.reply(ui.card({ icon: '🗑️', title: 'Deleting this ticket in 5 seconds', desc: 'Saving a transcript first.', color: ui.colors.cherry }));
+          await ctx.reply(ui.card({ icon: '🗑️', title: 'Deleting this ticket in 5 seconds', desc: 'Saving a transcript first.', token: 'error' }));
           await T.deleteTicket(ctx.client, ctx.guild, t, ctx.author);
         },
       },
@@ -230,7 +231,7 @@ module.exports = {
         name: 'list', description: 'List open tickets', perms: ['ManageChannels'],
         async run(ctx) {
           const list = T.openAll(ctx.guild.id);
-          if (!list.length) return ctx.reply(ui.card({ icon: '🌷', title: 'No open tickets', desc: 'Everything is quiet.', color: ui.colors.mint }));
+          if (!list.length) return ctx.reply(ui.card({ icon: '🌷', title: 'No open tickets', desc: 'Everything is quiet.', token: 'soft' }));
           await ctx.reply(ui.card({ icon: '🎫', title: `${list.length} open ${list.length === 1 ? 'ticket' : 'tickets'}`, color: COLOR,
             desc: list.slice(0, 20).map((t) => `<#${t.channel_id}> by <@${t.opener_id}>${t.claimed_by ? ` (claimed by <@${t.claimed_by}>)` : ''}${t.status === 'closed' ? ' closed' : ''}`).join('\n') }));
         },

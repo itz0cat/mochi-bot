@@ -12,7 +12,8 @@ const ui = require('../core/ui');
 const MAX_TIMEOUT = 28 * 86400000;
 const REASON = { name: 'reason', type: 'string', rest: true, description: 'Why? (shown in the mod log)', max: 400 };
 const USER = (d) => ({ name: 'user', type: 'user', required: true, description: d });
-const result = (icon, title, desc, c) => ui.card({ icon, title, desc, hint: c ? `Case ${c.num}` : undefined, color: ui.colors.lavender });
+const theme = require('../core/theme');
+const result = (icon, title, desc, c) => ui.card({ icon, title, desc, hint: c ? `Case ${c.num}` : undefined, token: 'error' });
 const why = (ctx) => ctx.str('reason') || 'No reason given';
 
 /** Fetch the target member and make sure the moderator and I are allowed to act on them. */
@@ -26,7 +27,7 @@ async function target(ctx, verb, { mustBeMember = true } = {}) {
 }
 
 async function dm(user, guild, title, reason, extra = '') {
-  const embed = ui.card({ icon: '📩', title, desc: `**Server:** ${guild.name}\n**Reason:** ${reason}${extra ? `\n${extra}` : ''}`, color: ui.colors.cherry });
+  const embed = ui.card({ icon: '📩', title, desc: `**Server:** ${guild.name}\n**Reason:** ${reason}${extra ? `\n${extra}` : ''}`, token: 'error', guild });
   return user.send({ embeds: [embed] }).then(() => true).catch(() => false);
 }
 
@@ -42,7 +43,7 @@ const pageOf = (title, rows, color) => chunk(rows, 8).map((part) => ui.card({ ic
 const caseLine = (c) => `**Case ${c.num}** ${cases.TYPE_LABEL[c.type] || c.type}${c.active ? '' : ' (cleared)'} by <@${c.mod_id}> ${ts(c.created_at)}\n${truncate(c.reason || 'No reason given', 150)}`;
 
 module.exports = {
-  category: { key: 'moderation', label: 'Moderation', emoji: '🔨', desc: 'Ban, kick, timeout, warn, purge and more', color: ui.colors.lavender },
+  category: { key: 'moderation', label: 'Moderation', emoji: '🔨', desc: 'Ban, kick, timeout, warn, purge and more', color: theme.get().error },
   commands: [
     {
       name: 'ban', description: 'Ban a member (they can be banned even if they left)', perms: ['BanMembers'], botPerms: ['BanMembers'],
@@ -194,8 +195,8 @@ module.exports = {
       async run(ctx) {
         const user = ctx.user('user') || ctx.author;
         const list = cases.userCases(ctx.guild.id, user.id, { type: 'warn', activeOnly: true });
-        if (!list.length) return ctx.reply(ui.card({ icon: '🌷', title: `${user.username} has no warnings`, desc: 'A clean record.', color: ui.colors.mint }));
-        await paginate(ctx, pageOf(`Warnings for ${user.username}`, list.map(caseLine), ui.colors.butter));
+        if (!list.length) return ctx.reply(ui.card({ icon: '🌷', title: `${user.username} has no warnings`, desc: 'A clean record.', token: 'soft' }));
+        await paginate(ctx, pageOf(`Warnings for ${user.username}`, list.map(caseLine), theme.get(ctx.guild.id).highlight));
       },
     },
     {
@@ -330,8 +331,8 @@ module.exports = {
       async run(ctx) {
         const user = ctx.user('user');
         const list = cases.userCases(ctx.guild.id, user.id);
-        if (!list.length) return ctx.reply(ui.card({ icon: '🌷', title: `No history for ${user.username}`, desc: 'No moderation cases yet.', color: ui.colors.mint }));
-        await paginate(ctx, pageOf(`History for ${user.username} (${list.length} cases)`, list.map(caseLine), ui.colors.lavender));
+        if (!list.length) return ctx.reply(ui.card({ icon: '🌷', title: `No history for ${user.username}`, desc: 'No moderation cases yet.', token: 'soft' }));
+        await paginate(ctx, pageOf(`History for ${user.username} (${list.length} cases)`, list.map(caseLine), theme.get(ctx.guild.id).error));
       },
     },
     {
@@ -343,15 +344,15 @@ module.exports = {
         const count = {};
         for (const c of list) count[c.type] = (count[c.type] || 0) + 1;
         const lines = Object.entries(count).map(([t, n]) => `**${cases.TYPE_LABEL[t] || t}:** ${n}`);
-        await ctx.reply(ui.card({ icon: '📊', title: `Moderation stats for ${mod.username}`, desc: lines.length ? `${lines.join('\n')}\n\n**Total:** ${list.length}` : 'No actions yet.', color: ui.colors.lavender }));
+        await ctx.reply(ui.card({ icon: '📊', title: `Moderation stats for ${mod.username}`, desc: lines.length ? `${lines.join('\n')}\n\n**Total:** ${list.length}` : 'No actions yet.', token: 'primary' }));
       },
     },
     {
       name: 'moderations', description: 'List bans and mutes that will end by themselves', perms: ['ModerateMembers'],
       async run(ctx) {
         const list = cases.activeTimed(ctx.guild.id);
-        if (!list.length) return ctx.reply(ui.card({ icon: '🌷', title: 'Nothing running', desc: 'No temporary actions are active.', color: ui.colors.mint }));
-        await ctx.reply(ui.card({ icon: '⏳', title: 'Active temporary actions', desc: list.slice(0, 15).map((c) => `**Case ${c.num}** ${cases.TYPE_LABEL[c.type]} for <@${c.user_id}> ends ${ts(c.expires_at)}`).join('\n'), color: ui.colors.lavender }));
+        if (!list.length) return ctx.reply(ui.card({ icon: '🌷', title: 'Nothing running', desc: 'No temporary actions are active.', token: 'soft' }));
+        await ctx.reply(ui.card({ icon: '⏳', title: 'Active temporary actions', desc: list.slice(0, 15).map((c) => `**Case ${c.num}** ${cases.TYPE_LABEL[c.type]} for <@${c.user_id}> ends ${ts(c.expires_at)}`).join('\n'), token: 'highlight' }));
       },
     },
     {

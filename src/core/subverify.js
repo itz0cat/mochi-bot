@@ -56,7 +56,8 @@ function buildSetupPayload(guild, c) {
     title: 'YouTube Subscription Verification Setup',
     desc: 'Automate granting roles to users who prove they are subscribed to your YouTube channel.\n' +
           'Configure the channel to watch, role to give, and YouTube channel name below.',
-    color: ui.colors.strawberry,
+    token: 'primary',
+    guild,
     fields: [
       { name: '📺 YouTube Channel', value: ytDisplay, inline: true },
       { name: '💬 Verification Channel', value: channelDisplay, inline: true },
@@ -265,7 +266,7 @@ function stickyEmbed(c) {
           `2️⃣ Take a clear, uncropped screenshot showing the **Subscribed** button.\n` +
           `3️⃣ Drop your screenshot right here in this channel!\n\n` +
           `- Our automated system will check your proof and assign your role instantly.`,
-    color: ui.colors.strawberry,
+    token: 'primary',
     hint: 'Reused or fake screenshots will be detected and rejected.',
   });
 }
@@ -364,7 +365,8 @@ async function handleMessage(client, message) {
             title: 'Verification Successful!',
             desc: `Thank you for subscribing to **${c.ytChannel}**!\n` +
                   `You have been granted ${role}.`,
-            color: ui.colors.matcha,
+            token: 'soft',
+            guild: message.guild,
           }),
         ],
         allowedMentions: { repliedUser: true },
@@ -378,7 +380,8 @@ async function handleMessage(client, message) {
             title: 'Verification Failed',
             desc: result.message || 'Could not verify YouTube subscription from the provided screenshot.',
             hint: `Make sure the screenshot clearly shows your subscription to ${c.ytChannel} and try again.`,
-            color: ui.colors.cherry,
+            token: 'error',
+            guild: message.guild,
           }),
         ],
         allowedMentions: { repliedUser: true },

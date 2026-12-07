@@ -9,9 +9,10 @@ const I = require('../core/invites');
 const activity = require('../core/activity');
 const { parseEmbedAttachment } = require('../core/embedUtil');
 const gwizard = require('../components/giveawayWizard');
+const theme = require('../core/theme');
 const ui = require('../core/ui');
 
-const COLOR = ui.colors.peach;
+const COLOR = theme.get().highlight;
 const ID = { name: 'id', type: 'int', min: 1, description: 'Giveaway ID (defaults to the newest)' };
 
 const isManager = async (ctx) => {
@@ -176,7 +177,7 @@ module.exports = {
       }),
       sub('winnerinfo', 'See who won a giveaway', { check: undefined, perms: [], options: [ID] }, async (ctx) => {
         const g = G.find(ctx, ['ended']);
-        await ctx.reply(ui.card({ icon: '🏆', title: truncate(g.prize, 200), desc: g.winner_ids.length ? g.winner_ids.map((w) => `<@${w}>`).join('\n') : 'Nobody entered.', hint: `Giveaway ${g.id}`, color: ui.colors.matcha }));
+        await ctx.reply(ui.card({ icon: '🏆', title: truncate(g.prize, 200), desc: g.winner_ids.length ? g.winner_ids.map((w) => `<@${w}>`).join('\n') : 'Nobody entered.', hint: `Giveaway ${g.id}`, token: 'soft' }));
       }),
 
       adminSub('role', 'requirements', 'Require a role to enter (default for new giveaways)', { options: [{ name: 'role', type: 'role', description: 'Leave empty to remove the requirement' }] }, async (ctx) => {

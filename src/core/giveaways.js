@@ -4,16 +4,17 @@ const { UserError } = require('./context');
 const scheduler = require('./scheduler');
 const activity = require('./activity');
 const { buildCustomEmbed } = require('./embedUtil');
-const { ts, truncate, fmtDuration } = require('./util');
+const { ts, truncate, fmtDuration, mergeDeep } = require('./util');
+const theme = require('./theme');
 const ui = require('./ui');
 
-const COLOR = ui.colors.peach;
+const COLOR = theme.get().highlight;
 const defaults = {
   channel: null, manager: null, ping: null, partner: null, role: null,
   invites: 0, messages: 0, voiceMinutes: 0, bonus: [], blacklist: [], templates: {},
 };
 const cfg = (gid) => kv.obj(gid, 'giveaway', defaults);
-const saveCfg = (gid, patch) => kv.set(gid, 'giveaway', { ...cfg(gid), ...patch });
+const saveCfg = (gid, patch) => kv.set(gid, 'giveaway', mergeDeep(cfg(gid), patch));
 
 const parse = (row) => (row ? {
   ...row,
@@ -64,7 +65,7 @@ function buildEmbed(g, count) {
     return buildCustomEmbed(g.embed_cfg, {
       title: `🎁 ${truncate(g.prize, 240)}`,
       description: `Press the button below to enter!\n\n**Ends:** {ends}\n**Hosted by:** {host}\n**Winners:** {winners}\n**Entries:** {entries}${reqText !== 'None' ? `\n**Requirements:**\n{requirements}` : ''}`,
-      color: paused ? ui.colors.butter : COLOR,
+      color: paused ? theme.get(g.guild_id).highlight : theme.get(g.guild_id).highlight,
       footer: `Giveaway #${g.id}`,
     }, {
       prize: g.prize,
@@ -74,7 +75,7 @@ function buildEmbed(g, count) {
       entries: count,
       requirements: reqText,
       id: g.id,
-    });
+    }, g.guild_id);
   }
 
   const lines = [
@@ -90,7 +91,7 @@ function buildEmbed(g, count) {
   ].filter((x) => x !== null);
   return ui.card({
     icon: ended ? '🏆' : '🎁', title: ended ? `Giveaway ended: ${truncate(g.prize, 200)}` : truncate(g.prize, 240),
-    desc: lines.join('\n'), hint: `Giveaway ${g.id}`, color: ended ? ui.colors.matcha : paused ? ui.colors.butter : COLOR,
+    desc: lines.join('\n'), hint: `Giveaway ${g.id}`, token: ended ? 'soft' : 'highlight', guildId: g.guild_id,
   });
 }
 
@@ -161,7 +162,7 @@ async function announce(client, g, winners, { reroll = false } = {}) {
     }).catch(() => {});
     for (const w of winners) {
       const u = await client.users.fetch(w).catch(() => null);
-      await u?.send({ embeds: [ui.card({ icon: '🏆', title: 'You won!', desc: `You won **${g.prize}** in **${ch.guild?.name ?? 'a server'}**.\n${g.message_id ? `https://discord.com/channels/${g.guild_id}/${g.channel_id}/${g.message_id}` : ''}`, color: COLOR })] }).catch(() => {});
+      await u?.send({ embeds: [ui.card({ icon: '🏆', title: 'You won!', desc: `You won **${g.prize}** in **${ch.guild?.name ?? 'a server'}**.\n${g.message_id ? `https://discord.com/channels/${g.guild_id}/${g.channel_id}/${g.message_id}` : ''}`, token: 'soft', guildId: g.guild_id })] }).catch(() => {});
     }
   } else {
     await ch.send({ embeds: [ui.warn('No winner this time', `Nobody entered the **${g.prize}** giveaway.`)], reply }).catch(() => {});
@@ -169,10 +170,14 @@ async function announce(client, g, winners, { reroll = false } = {}) {
 }
 
 async function end(client, id) {
+  const claim = db.prepare("UPDATE giveaways SET status = 'ending' WHERE id = ? AND status IN ('running', 'paused')").run(id);
+  if (!claim.changes) return null;
   const g = get(id);
-  if (!g || g.status === 'ended') return null;
-  const guild = client.guilds.cache.get(g.guild_id);
-  if (!guild) return null;
+  const guild = g && client.guilds.cache.get(g.guild_id);
+  if (!guild) {
+    db.prepare("UPDATE giveaways SET status = 'ended' WHERE id = ?").run(id);
+    return null;
+  }
   scheduler.cancelWhere('giveaway_end', g.guild_id, String(g.id));
   const winners = await pickWinners(guild, g.id, g.winners);
   db.prepare("UPDATE giveaways SET status = 'ended', winner_ids = ? WHERE id = ?").run(JSON.stringify(winners), g.id);
@@ -183,10 +188,11 @@ async function end(client, id) {
 }
 
 async function reroll(client, g, count) {
-  const guild = client.guilds.cache.get(g.guild_id);
-  const winners = await pickWinners(guild, g.id, count || g.winners, g.winner_ids);
-  db.prepare('UPDATE giveaways SET winner_ids = ? WHERE id = ?').run(JSON.stringify([...g.winner_ids, ...winners]), g.id);
-  await announce(client, { ...g, winner_ids: winners }, winners, { reroll: true });
+  const fresh = get(g.id) || g;
+  const guild = client.guilds.cache.get(fresh.guild_id);
+  const winners = await pickWinners(guild, fresh.id, count || fresh.winners, fresh.winner_ids);
+  db.prepare('UPDATE giveaways SET winner_ids = ? WHERE id = ?').run(JSON.stringify([...fresh.winner_ids, ...winners]), fresh.id);
+  await announce(client, { ...fresh, winner_ids: winners }, winners, { reroll: true });
   return winners;
 }
 

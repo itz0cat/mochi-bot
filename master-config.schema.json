@@ -1,0 +1,758 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Kat Bot Master Configuration",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Configuration schema version."
+    },
+    "prefix": {
+      "type": "string",
+      "description": "Primary text command prefix."
+    },
+    "prefixes": {
+      "type": "array",
+      "description": "Additional allowed text prefixes."
+    },
+    "timezone": {
+      "type": "string",
+      "description": "Server timezone name (IANA, e.g. UTC, America/New_York)."
+    },
+    "dateFormat": {
+      "type": "string",
+      "description": "Preferred date/time display format."
+    },
+    "footerText": {
+      "type": "string",
+      "description": "Optional default footer text on bot embeds."
+    },
+    "theme": {
+      "type": "object",
+      "properties": {
+        "preset": {
+          "type": "string",
+          "enum": [
+            "teal-night",
+            "dark-lime",
+            "sunset-dark",
+            "custom"
+          ],
+          "description": "Active server color preset."
+        },
+        "colors.background": {
+          "type": "string",
+          "description": "Theme background surface hex."
+        },
+        "colors.primary": {
+          "type": "string",
+          "description": "Primary / info embed color."
+        },
+        "colors.soft": {
+          "type": "string",
+          "description": "Success / soft embed color."
+        },
+        "colors.highlight": {
+          "type": "string",
+          "description": "Warning / highlight embed color."
+        },
+        "colors.error": {
+          "type": "string",
+          "description": "Error / destructive embed color."
+        },
+        "emoji.ok": {
+          "type": "string",
+          "description": "Success status icon."
+        },
+        "emoji.err": {
+          "type": "string",
+          "description": "Error status icon."
+        },
+        "emoji.warn": {
+          "type": "string",
+          "description": "Warning status icon."
+        },
+        "emoji.info": {
+          "type": "string",
+          "description": "Info status icon."
+        }
+      }
+    },
+    "staff": {
+      "type": "object",
+      "properties": {
+        "modRole": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Moderator role ID granted mod permissions."
+        },
+        "adminRole": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Admin role ID granted admin permissions."
+        }
+      }
+    },
+    "welcome": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean",
+          "description": "Enable welcome messages in a channel."
+        },
+        "channel": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Channel ID for welcome messages."
+        },
+        "message": {
+          "type": "string",
+          "description": "Welcome message template."
+        },
+        "goodbyeOn": {
+          "type": "boolean",
+          "description": "Enable goodbye messages."
+        },
+        "goodbyeChannel": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Channel ID for goodbye messages."
+        },
+        "goodbye": {
+          "type": "string",
+          "description": "Goodbye message template."
+        },
+        "dmOn": {
+          "type": "boolean",
+          "description": "Send a welcome DM on join."
+        },
+        "dm": {
+          "type": "string",
+          "description": "Welcome DM template."
+        },
+        "autorole": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Role ID automatically given on join."
+        }
+      }
+    },
+    "ticket": {
+      "type": "object",
+      "properties": {
+        "staffRole": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Default support staff role ID."
+        },
+        "category": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Default Discord category ID for ticket channels."
+        },
+        "logChannel": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Ticket transcript & log channel ID."
+        },
+        "panelChannel": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Channel ID where the ticket panel is posted."
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "Maximum simultaneous open tickets per member."
+        },
+        "cooldownSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600,
+          "description": "Cooldown between opening tickets in seconds."
+        },
+        "autoCloseHours": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 720,
+          "description": "Auto-close inactive tickets after N hours (0 = off)."
+        },
+        "blacklist": {
+          "type": "array",
+          "description": "User IDs blocked from opening tickets."
+        },
+        "channelPrefix": {
+          "type": "string",
+          "description": "Channel name prefix for new tickets."
+        },
+        "buttonLabel": {
+          "type": "string",
+          "description": "Ticket panel button label."
+        },
+        "buttonEmoji": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Ticket panel button emoji."
+        },
+        "buttonStyle": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "description": "Discord button style (1=Primary, 2=Secondary, 3=Success, 4=Danger)."
+        },
+        "formEnabled": {
+          "type": "boolean",
+          "description": "Prompt users with a modal form before opening a ticket."
+        },
+        "formTitle": {
+          "type": "string",
+          "description": "Modal title for the ticket form."
+        },
+        "formQuestions": {
+          "type": "string",
+          "description": "Up to 5 modal questions shown before creating a ticket."
+        },
+        "categories": {
+          "type": "array",
+          "description": "Dropdown ticket categories (up to 25)."
+        },
+        "categoryMode": {
+          "type": "string",
+          "enum": [
+            "single",
+            "per_category"
+          ],
+          "description": "Open all category tickets in one category or separate categories."
+        },
+        "panelEmbed": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Custom embed object for the ticket panel."
+        },
+        "openEmbed": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Custom embed object sent inside newly opened tickets."
+        }
+      }
+    },
+    "events": {
+      "type": "object",
+      "properties": {
+        "channel": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Default channel ID for giveaways."
+        },
+        "manager": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Role ID allowed to manage giveaways without Manage Server."
+        },
+        "ping": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Ping target on giveaway start (\"everyone\", \"here\", role ID, or null)."
+        },
+        "partner": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Default partner server ID required to enter giveaways."
+        },
+        "role": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Default required role ID for giveaways."
+        },
+        "invites": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "description": "Default minimum invites required for giveaways."
+        },
+        "messages": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000,
+          "description": "Default minimum messages required for giveaways."
+        },
+        "voiceMinutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000,
+          "description": "Default minimum voice minutes required for giveaways."
+        },
+        "bonus": {
+          "type": "array",
+          "description": "Bonus entry roles [{ role, entries }]."
+        },
+        "blacklist": {
+          "type": "array",
+          "description": "User IDs blocked from entering giveaways."
+        },
+        "templates": {
+          "type": "object",
+          "description": "Saved giveaway presets by name."
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Enable OAuth2 verification."
+        },
+        "channelId": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Channel ID for the OAuth2 verification panel."
+        },
+        "roleId": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Role ID granted upon OAuth2 verification."
+        },
+        "unverifiedRoleId": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Role ID removed upon OAuth2 verification."
+        },
+        "logChannelId": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Channel ID where OAuth2 verifications are logged."
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "role",
+            "default"
+          ],
+          "description": "Access mode when OAuth2 verification completes."
+        },
+        "buttonLabel": {
+          "type": "string",
+          "description": "OAuth2 Verify button label."
+        },
+        "buttonEmoji": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "OAuth2 Verify button emoji."
+        },
+        "embed": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Custom embed object for the OAuth2 verification panel."
+        }
+      }
+    },
+    "automod": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "delete",
+            "warn",
+            "timeout",
+            "kick",
+            "ban"
+          ],
+          "description": "Default AutoMod punishment."
+        },
+        "timeoutMins": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40320,
+          "description": "Timeout duration in minutes when automod.action is timeout."
+        },
+        "raidmode": {
+          "type": "boolean",
+          "description": "Kick new joins while raid mode is active."
+        },
+        "panic": {
+          "type": "boolean",
+          "description": "Emergency server lockdown flag."
+        },
+        "words": {
+          "type": "array",
+          "description": "Blocked words list."
+        },
+        "whitelist.channels": {
+          "type": "array",
+          "description": "Channel IDs exempt from AutoMod."
+        },
+        "whitelist.roles": {
+          "type": "array",
+          "description": "Role IDs exempt from AutoMod."
+        },
+        "whitelist.invites": {
+          "type": "array",
+          "description": "Allowed Discord invite codes."
+        },
+        "filters.spam.on": {
+          "type": "boolean",
+          "description": "Enable spam filter."
+        },
+        "filters.spam.limit": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 30,
+          "description": "Messages allowed per window."
+        },
+        "filters.spam.window": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 60,
+          "description": "Spam time window in seconds."
+        },
+        "filters.flood.on": {
+          "type": "boolean",
+          "description": "Enable repeated message filter."
+        },
+        "filters.flood.repeats": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 20,
+          "description": "Repeated identical messages threshold."
+        },
+        "filters.caps.on": {
+          "type": "boolean",
+          "description": "Enable uppercase caps filter."
+        },
+        "filters.caps.pct": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 100,
+          "description": "Uppercase percentage threshold."
+        },
+        "filters.caps.min": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 200,
+          "description": "Minimum letter count before checking caps."
+        },
+        "filters.invite.on": {
+          "type": "boolean",
+          "description": "Block external Discord invites."
+        },
+        "filters.link.on": {
+          "type": "boolean",
+          "description": "Block external links."
+        },
+        "filters.massmention.on": {
+          "type": "boolean",
+          "description": "Enable mass mention filter."
+        },
+        "filters.massmention.limit": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 50,
+          "description": "Maximum mentions per message."
+        },
+        "filters.zalgo.on": {
+          "type": "boolean",
+          "description": "Block zalgo/combining mark spam."
+        },
+        "filters.ghostping.on": {
+          "type": "boolean",
+          "description": "Alert when a pinged message is deleted."
+        },
+        "filters.nsfw.on": {
+          "type": "boolean",
+          "description": "Enable Discord explicit media filter."
+        },
+        "filters.alt.on": {
+          "type": "boolean",
+          "description": "Kick newly created accounts."
+        },
+        "filters.alt.days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365,
+          "description": "Minimum account age in days."
+        },
+        "filters.raid.on": {
+          "type": "boolean",
+          "description": "Enable automatic join-raid detection."
+        },
+        "filters.raid.joins": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 100,
+          "description": "Joins threshold to trigger raid mode."
+        },
+        "filters.raid.window": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 120,
+          "description": "Raid join window in seconds."
+        },
+        "filters.words.on": {
+          "type": "boolean",
+          "description": "Enable blocked words filter."
+        },
+        "antinuke.on": {
+          "type": "boolean",
+          "description": "Enable Anti-Nuke protection."
+        },
+        "antinuke.limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 25,
+          "description": "Destructive actions threshold."
+        },
+        "antinuke.window": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 300,
+          "description": "Anti-Nuke window in seconds."
+        },
+        "antinuke.punishment": {
+          "type": "string",
+          "enum": [
+            "ban",
+            "quarantine",
+            "kick"
+          ],
+          "description": "Anti-Nuke punishment."
+        },
+        "antinuke.antiBot": {
+          "type": "boolean",
+          "description": "Block unauthorized bot additions."
+        },
+        "antinuke.trusted": {
+          "type": "array",
+          "description": "Trusted admin user IDs exempt from Anti-Nuke."
+        },
+        "verify.role": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Role ID given by the button verify command (/automod verify)."
+        }
+      }
+    },
+    "invites": {
+      "type": "object",
+      "properties": {
+        "channel": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Invite log channel ID."
+        },
+        "log": {
+          "type": "boolean",
+          "description": "Post join/leave invite logs."
+        },
+        "minAge": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 365,
+          "description": "Accounts younger than N days count as fake invites (0 = off)."
+        },
+        "blacklist": {
+          "type": "array",
+          "description": "Inviter IDs ignored."
+        },
+        "ranks": {
+          "type": "array",
+          "description": "Reward roles [{ role, count }]."
+        }
+      }
+    },
+    "moderation": {
+      "type": "object",
+      "properties": {
+        "defaultReason": {
+          "type": "string",
+          "description": "Default reason when none is given."
+        },
+        "dmOnPunish": {
+          "type": "boolean",
+          "description": "DM members when warned, kicked, banned, or timed out."
+        },
+        "warnExpiryDays": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3650,
+          "description": "Days after which warnings expire (0 = never)."
+        },
+        "maxPurge": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "Maximum messages purgeable at once."
+        }
+      }
+    },
+    "subverify": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Enable YouTube screenshot verification."
+        },
+        "channelId": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Channel ID monitored for screenshots."
+        },
+        "roleId": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Role ID granted on verified subscription."
+        },
+        "ytChannel": {
+          "type": "string",
+          "description": "Target YouTube channel name or handle."
+        },
+        "sticky": {
+          "type": "boolean",
+          "description": "Keep sticky guide message at bottom of channel."
+        }
+      }
+    },
+    "logs": {
+      "type": "object",
+      "properties": {
+        "channel": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "Default server log channel ID."
+        },
+        "events": {
+          "type": "object",
+          "description": "Per-event boolean toggles (messageDelete, memberJoin, ban, etc.)."
+        },
+        "ignore": {
+          "type": "array",
+          "description": "Channel IDs ignored by logging."
+        }
+      }
+    },
+    "modlog": {
+      "type": [
+        "string",
+        "object",
+        "null"
+      ],
+      "description": "Channel ID for moderation cases."
+    },
+    "stickyRoles": {
+      "type": "array",
+      "description": "Role IDs re-applied when a member rejoins."
+    },
+    "stickies": {
+      "type": "object",
+      "description": "Channel sticky messages keyed by channel ID."
+    },
+    "autoresponders": {
+      "type": "array",
+      "description": "Autoresponder triggers [{ trigger, response, mode }]."
+    },
+    "customcmds": {
+      "type": "object",
+      "description": "Prefix custom commands { name: response }."
+    },
+    "hlblocks": {
+      "type": "object",
+      "description": "Highlight-blocked channels keyed by user ID."
+    },
+    "disabled": {
+      "type": "array",
+      "description": "Disabled command names."
+    },
+    "commandSettings": {
+      "type": "object",
+      "description": "Per-command overrides { enabled, allowedRoles, deniedRoles, cooldown, ephemeral }."
+    }
+  }
+}

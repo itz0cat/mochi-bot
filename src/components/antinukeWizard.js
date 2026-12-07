@@ -11,6 +11,7 @@ const {
 } = require('discord.js');
 const { respond, UserError } = require('../core/context');
 const A = require('../core/automod');
+const theme = require('../core/theme');
 const ui = require('../core/ui');
 
 const PUNISHMENTS = ['ban', 'quarantine', 'kick'];
@@ -23,9 +24,9 @@ function render(guild) {
 
   const embed = ui.card({
     icon: '🛡️',
-    title: 'Wick-Style Anti-Nuke Wizard',
+    title: 'Anti-Nuke Setup Wizard',
     desc: 'Protect your server from rogue admins, mass channel/role deletions, mass bans/kicks, and unauthorized bot additions.',
-    color: A.COLOR,
+    color: theme.get(guild.id).error,
     fields: [
       { name: '⚡ Anti-Nuke Status', value: an.on ? '🟢 `Active`' : '🔴 `Disabled`', inline: true },
       { name: '⚖️ Punishment', value: `\`${PUNISH_LABELS[an.punishment || 'ban']}\``, inline: true },
@@ -49,7 +50,7 @@ function render(guild) {
   );
 
   const btnRow2 = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId('anwizard:preset').setLabel('Wick Recommended').setEmoji('✨').setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId('anwizard:preset').setLabel('Recommended Preset').setEmoji('✨').setStyle(ButtonStyle.Success),
     new ButtonBuilder().setCustomId('anwizard:panic').setLabel(c.panic ? 'Disable Panic Mode' : '🚨 PANIC MODE').setStyle(c.panic ? ButtonStyle.Success : ButtonStyle.Danger),
     new ButtonBuilder().setCustomId('anwizard:to_am').setLabel('AutoMod Wizard').setEmoji('🛡️').setStyle(ButtonStyle.Secondary)
   );

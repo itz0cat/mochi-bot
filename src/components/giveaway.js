@@ -22,7 +22,7 @@ module.exports = {
       if (action === 'claim') {
         const claimed = db.prepare("UPDATE giveaways SET status = 'ended', winner_ids = ? WHERE id = ? AND status = 'running'").run(JSON.stringify([i.user.id]), g.id);
         if (!claimed.changes) throw new UserError('Too slow', 'Someone else claimed this drop first.');
-        await i.update({ embeds: [ui.card({ icon: '🏆', title: `Drop claimed: ${truncate(g.prize, 200)}`, desc: `<@${i.user.id}> was the fastest.`, hint: `Giveaway ${g.id}`, color: ui.colors.matcha })], components: [] });
+        await i.update({ embeds: [ui.card({ icon: '🏆', title: `Drop claimed: ${truncate(g.prize, 200)}`, desc: `<@${i.user.id}> was the fastest.`, hint: `Giveaway ${g.id}`, token: 'soft', guild: i.guild })], components: [] });
         return i.followUp({ content: `🎉 ${i.user} claimed **${g.prize}**!`, allowedMentions: { users: [i.user.id] } });
       }
 

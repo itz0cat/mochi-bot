@@ -20,7 +20,7 @@ const client = new Client({
 });
 
 registry.loadAll();
-console.log(`[mochi] ${registry.commands.size} slash commands loaded`);
+console.log(`[kat] ${registry.commands.size} slash commands loaded`);
 
 // Buttons, menus and modals: files in src/components export { id, run(client, interaction) } (or an array of them)
 client.components = new Map([[pager.id, pager]]);

@@ -10,6 +10,6 @@ module.exports = {
     if (!guild) return;
     automod.nukeCheck(guild, automod.NUKE_EVENTS.roleCreate).catch(() => {});
     const label = thing.name ? '**' + thing.name + '**' : 'Unnamed';
-    await logger.sendLog(guild, 'roleCreate', ui.card({ icon: '🎭', title: 'Role created', color: ui.colors.matcha, desc: label + '\nID: ' + thing.id }));
+    await logger.sendLog(guild, 'roleCreate', ui.card({ icon: '🎭', title: 'Role created', token: 'soft', guild, desc: label + '\nID: ' + thing.id }));
   },
 };

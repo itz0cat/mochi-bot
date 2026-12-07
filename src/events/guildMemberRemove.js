@@ -22,11 +22,11 @@ module.exports = {
     const w = welcomeCfg(guild.id);
     if (w.goodbyeOn && w.goodbyeChannel && !member.user.bot) {
       const ch = guild.channels.cache.get(w.goodbyeChannel);
-      if (ch?.isTextBased()) await ch.send({ embeds: [ui.card({ icon: '🌙', desc: fillTemplate(w.goodbye, { user: member.user, guild }), color: ui.colors.butter })], allowedMentions: { parse: [] } }).catch(() => {});
+      if (ch?.isTextBased()) await ch.send({ embeds: [ui.card({ icon: '🌙', desc: fillTemplate(w.goodbye, { user: member.user, guild }), token: 'highlight', guild })], allowedMentions: { parse: [] } }).catch(() => {});
     }
 
     await logger.sendLog(guild, 'memberLeave', ui.card({
-      icon: '📤', title: 'Member left', color: ui.colors.butter, thumb: member.user.displayAvatarURL(),
+      icon: '📤', title: 'Member left', token: 'highlight', guild, thumb: member.user.displayAvatarURL(),
       desc: ui.kv([['Member', `<@${member.id}> (${member.user.username})`], ['Joined', member.joinedTimestamp ? ts(member.joinedTimestamp) : 'Unknown'], ['Members now', guild.memberCount]]),
     }));
   },

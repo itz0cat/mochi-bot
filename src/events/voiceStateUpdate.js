@@ -10,6 +10,6 @@ module.exports = {
     if (before.channelId === after.channelId || !after.member || after.member.user.bot) return;
     const who = `<@${after.id}>`;
     const desc = !before.channelId ? `${who} joined <#${after.channelId}>` : !after.channelId ? `${who} left <#${before.channelId}>` : `${who} moved from <#${before.channelId}> to <#${after.channelId}>`;
-    await logger.sendLog(after.guild, 'voice', ui.card({ icon: '🎙️', title: 'Voice activity', color: ui.colors.sky, desc }), { sourceChannelId: after.channelId || before.channelId });
+    await logger.sendLog(after.guild, 'voice', ui.card({ icon: '🎙️', title: 'Voice activity', token: 'primary', guild: after.guild, desc }), { sourceChannelId: after.channelId || before.channelId });
   },
 };
