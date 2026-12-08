@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "roles": [
+    { "key": "mod", "name": "Moderator", "color": "#1FB5A0", "hoist": true, "mentionable": false, "permissions": ["ViewChannel", "SendMessages", "ManageMessages", "KickMembers", "ModerateMembers"] }
+  ],
+  "categories": [
+    {
+      "key": "info", "name": "Welcome & Info",
+      "overwrites": [{ "target": "@everyone", "allow": ["ViewChannel"], "deny": ["SendMessages"] }],
+      "channels": [
+        { "key": "welcome", "name": "welcome", "type": "text" },
+        { "key": "rules", "name": "rules", "type": "text" },
+        { "key": "announcements", "name": "announcements", "type": "announcement" }
+      ]
+    },
+    {
+      "key": "community", "name": "Community",
+      "channels": [
+        { "key": "chat", "name": "general", "type": "text" },
+        { "key": "media", "name": "media", "type": "text" },
+        { "key": "commands", "name": "bot-commands", "type": "text" },
+        { "key": "lounge", "name": "Lounge VC", "type": "voice" }
+      ]
+    },
+    {
+      "key": "staff", "name": "Staff",
+      "overwrites": [
+        { "target": "@everyone", "deny": ["ViewChannel"] },
+        { "target": "role:mod", "allow": ["ViewChannel", "SendMessages"] }
+      ],
+      "channels": [
+        { "key": "staff_chat", "name": "staff-chat", "type": "text" },
+        { "key": "server_logs", "name": "server-logs", "type": "text" },
+        { "key": "mod_logs", "name": "mod-logs", "type": "text" }
+      ]
+    }
+  ],
+  "messages": [
+    { "channel": "rules", "embed": { "title": "Community Rules", "description": "Be kind, keep chat welcoming, and follow Discord guidelines.", "color": "#1FB5A0" } }
+  ],
+  "kat": {
+    "welcome": { "on": true, "channel": "{channel:welcome}" },
+    "logs": { "channel": "{channel:server_logs}" },
+    "modlog": "{channel:mod_logs}"
+  }
+}

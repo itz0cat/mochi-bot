@@ -1,4 +1,4 @@
-const { Events, PermissionFlagsBits: P } = require('discord.js');
+const { Events, PermissionFlagsBits: P, ActionRowBuilder, ButtonBuilder, ButtonStyle, OAuth2Scopes } = require('discord.js');
 const registry = require('../core/registry');
 const { Ctx, UserError } = require('../core/context');
 const { runCommand } = require('../core/dispatch');
@@ -8,6 +8,7 @@ const { db, kv } = require('../core/db');
 const { fillTemplate, truncate, fmtDuration, ts } = require('../core/util');
 const automod = require('../core/automod');
 const subverify = require('../core/subverify');
+const activity = require('../core/activity');
 const ui = require('../core/ui');
 
 const cooldown = new Map();      // key -> last time (autoresponders, afk notices, highlights)
@@ -20,14 +21,14 @@ async function afk(message) {
   const mine = db.prepare('SELECT * FROM afk WHERE guild_id = ? AND user_id = ?').get(guild.id, author.id);
   if (mine && Date.now() - mine.since > 5000) {
     db.prepare('DELETE FROM afk WHERE guild_id = ? AND user_id = ?').run(guild.id, author.id);
-    const note = await message.channel.send({ embeds: [ui.card({ icon: '☀️', title: `Welcome back, ${author.username}`, desc: `You were away for **${fmtDuration(Date.now() - mine.since)}**.`, color: ui.colors.butter })] }).catch(() => null);
+    const note = await message.channel.send({ embeds: [ui.card({ icon: '☀️', title: `Welcome back, ${author.username}`, desc: `You were away for **${fmtDuration(Date.now() - mine.since)}**.`, token: 'highlight', guild })] }).catch(() => null);
     if (note) setTimeout(() => note.delete().catch(() => {}), 8000);
   }
   for (const u of message.mentions.users.values()) {
     if (u.id === author.id || u.bot) continue;
     const row = db.prepare('SELECT * FROM afk WHERE guild_id = ? AND user_id = ?').get(guild.id, u.id);
     if (row && !recently(`afk:${message.channelId}:${u.id}`, 30_000)) {
-      await message.reply({ embeds: [ui.card({ icon: '🌙', title: `${u.username} is AFK`, desc: `**${truncate(row.reason, 120)}**\n-# Since ${ts(row.since)}`, color: ui.colors.butter })], allowedMentions: { repliedUser: false } }).catch(() => {});
+      await message.reply({ embeds: [ui.card({ icon: '🌙', title: `${u.username} is AFK`, desc: `**${truncate(row.reason, 120)}**\n-# Since ${ts(row.since)}`, token: 'highlight', guild })], allowedMentions: { repliedUser: false } }).catch(() => {});
     }
   }
 }
@@ -49,7 +50,7 @@ async function highlights(message) {
     if ((blocks[userId] || []).includes(message.channelId)) continue;
     const member = message.guild.members.cache.get(userId) || (await message.guild.members.fetch(userId).catch(() => null));
     if (!member || !message.channel.permissionsFor(member)?.has(P.ViewChannel)) continue;
-    await member.send({ embeds: [ui.card({ icon: '✨', title: `You were highlighted in ${message.guild.name}`, desc: `**${message.author.username}** said "${word}" in <#${message.channelId}>:\n>>> ${truncate(message.content, 500)}`, hint: message.url, color: ui.colors.peach })] }).then(() => { sent++; }).catch(() => {});
+    await member.send({ embeds: [ui.card({ icon: '✨', title: `You were highlighted in ${message.guild.name}`, desc: `**${message.author.username}** said "${word}" in <#${message.channelId}>:\n>>> ${truncate(message.content, 500)}`, hint: message.url, token: 'highlight', guild: message.guild })] }).then(() => { sent++; }).catch(() => {});
   }
 }
 
@@ -71,7 +72,7 @@ function sticky(message) {
     const fresh = kv.get(message.guild.id, 'stickies', {});
     if (!fresh[message.channelId]) return;
     if (fresh[message.channelId].msgId) await message.channel.messages.delete(fresh[message.channelId].msgId).catch(() => {});
-    const msg = await message.channel.send({ embeds: [ui.card({ icon: '📌', title: 'Sticky', desc: fresh[message.channelId].text, color: ui.colors.butter })] }).catch(() => null);
+    const msg = await message.channel.send({ embeds: [ui.card({ icon: '📌', title: 'Sticky', desc: fresh[message.channelId].text, token: 'highlight', guild: message.guild })] }).catch(() => null);
     if (msg) { fresh[message.channelId].msgId = msg.id; kv.set(message.guild.id, 'stickies', fresh); }
   }, 4000));
 }
@@ -80,7 +81,34 @@ async function prefixCommand(client, message) {
   const prefix = message.guild ? kv.get(message.guild.id, 'prefix', defaultPrefix) : defaultPrefix;
   const content = message.content;
   if (new RegExp(`^<@!?${client.user.id}>$`).test(content.trim())) {
-    return message.reply({ embeds: [ui.card({ icon: '🌸', title: `Hi ${message.author.username}!`, desc: `My prefix here is \`${prefix}\`. Try \`${prefix}help\` or type \`/\` to see my slash commands.`, color: ui.colors.strawberry })], allowedMentions: { repliedUser: false } }).catch(() => {});
+    const inviteUrl = client.generateInvite({
+      scopes: [OAuth2Scopes.Bot, OAuth2Scopes.ApplicationsCommands],
+      permissions: [
+        P.ViewChannel, P.SendMessages, P.EmbedLinks, P.AttachFiles, P.ReadMessageHistory, P.AddReactions, P.UseExternalEmojis,
+        P.ManageMessages, P.ManageChannels, P.ManageRoles, P.ManageGuild, P.ManageNicknames, P.ViewAuditLog, P.KickMembers, P.BanMembers,
+        P.ModerateMembers, P.MoveMembers, P.CreateInstantInvite,
+      ],
+    });
+    const row = new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setLabel(`Invite ${client.user.username}`).setStyle(ButtonStyle.Link).setURL(inviteUrl)
+    );
+    return message.reply({
+      embeds: [ui.card({
+        icon: '',
+        title: `Hey there, ${message.author.username}!`,
+        desc: [
+          `I'm **${client.user.username}** — your all-in-one bot for **Events & Giveaways**, **Tickets**, **OAuth2 Verification**, and **Anti-Nuke / AutoMod**!`,
+          '',
+          `• My prefix here is \`${prefix}\` (try \`${prefix}help\` or \`${prefix}wizard\`)`,
+          `• Or type \`/\` to browse all slash commands`,
+        ].join('\n'),
+        thumb: client.user.displayAvatarURL(),
+        token: 'primary',
+        guild: message.guild,
+      })],
+      components: [row],
+      allowedMentions: { repliedUser: false },
+    }).catch(() => {});
   }
   if (!content.startsWith(prefix)) return;
   const raw = content.slice(prefix.length).trim();
@@ -91,7 +119,41 @@ async function prefixCommand(client, message) {
 
   if (!found) {
     const custom = message.guild && kv.get(message.guild.id, 'customcmds', {})[words[0]];
-    if (custom) await message.channel.send({ content: fillTemplate(custom, { user: message.author, guild: message.guild }), allowedMentions: { users: [message.author.id] } }).catch(() => {});
+    if (custom) {
+      await message.channel.send({ content: fillTemplate(custom, { user: message.author, guild: message.guild }), allowedMentions: { users: [message.author.id] } }).catch(() => {});
+      return;
+    }
+    // Fuzzy typo suggestion for unknown prefix commands
+    const typed = words[0];
+    if (typed && typed.length >= 2) {
+      const candidates = [];
+      for (const [k, def] of registry.commands) if (!def.hidden) candidates.push(k);
+      for (const [k, def] of registry.aliases) if (!def.hidden) candidates.push(k);
+      let best = null;
+      let bestDist = Infinity;
+      const dist = (a, b) => {
+        const dp = Array.from({ length: a.length + 1 }, (_, x) => [x]);
+        for (let y = 0; y <= b.length; y++) dp[0][y] = y;
+        for (let x = 1; x <= a.length; x++) {
+          for (let y = 1; y <= b.length; y++) {
+            dp[x][y] = a[x - 1] === b[y - 1] ? dp[x - 1][y - 1] : 1 + Math.min(dp[x - 1][y], dp[x][y - 1], dp[x - 1][y - 1]);
+          }
+        }
+        return dp[a.length][b.length];
+      };
+      for (const c of candidates) {
+        if (Math.abs(c.length - typed.length) > 2) continue;
+        const d = dist(typed, c);
+        if (d < bestDist) { bestDist = d; best = c; }
+      }
+      const maxDist = typed.length <= 4 ? 1 : 2;
+      if (best && bestDist <= maxDist) {
+        await message.reply({
+          embeds: [ui.warn('Unknown command', `Did you mean \`${prefix}${best}\`?`, `Try \`${prefix}help\` to browse commands.`)],
+          allowedMentions: { repliedUser: false },
+        }).catch(() => {});
+      }
+    }
     return;
   }
 
@@ -118,6 +180,7 @@ module.exports = {
     if (message.author.bot || message.system || message.webhookId) return;
     if (message.partial) await message.fetch().catch(() => {});
     if (message.guild) {
+      activity.addMessage(message.guild.id, message.author.id);
       if (await automod.handleMessage(message)) return;
       await afk(message);
       await highlights(message);

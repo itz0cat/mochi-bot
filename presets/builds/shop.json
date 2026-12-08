@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "roles": [
+    { "key": "staff", "name": "Support Staff", "color": "#1FB5A0", "hoist": true, "mentionable": true, "permissions": ["ViewChannel", "SendMessages", "ManageMessages"] },
+    { "key": "customer", "name": "Customer", "color": "#F2C14E", "hoist": true, "mentionable": false, "permissions": ["ViewChannel", "SendMessages"] }
+  ],
+  "categories": [
+    {
+      "key": "store", "name": "Storefront",
+      "overwrites": [{ "target": "@everyone", "allow": ["ViewChannel"], "deny": ["SendMessages"] }],
+      "channels": [
+        { "key": "rules", "name": "terms-and-rules", "type": "text" },
+        { "key": "products", "name": "products", "type": "text" },
+        { "key": "vouches", "name": "vouches", "type": "text" },
+        { "key": "tickets", "name": "open-ticket", "type": "text" }
+      ]
+    },
+    {
+      "key": "support", "name": "Open Tickets",
+      "overwrites": [{ "target": "@everyone", "deny": ["ViewChannel"] }],
+      "channels": []
+    },
+    {
+      "key": "staff_cat", "name": "Staff",
+      "overwrites": [
+        { "target": "@everyone", "deny": ["ViewChannel"] },
+        { "target": "role:staff", "allow": ["ViewChannel", "SendMessages"] }
+      ],
+      "channels": [
+        { "key": "ticket_logs", "name": "ticket-logs", "type": "text" },
+        { "key": "mod_logs", "name": "mod-logs", "type": "text" }
+      ]
+    }
+  ],
+  "messages": [
+    { "channel": "rules", "embed": { "title": "Store Terms", "description": "Open a ticket in #open-ticket for orders and support.", "color": "#1FB5A0" } }
+  ],
+  "kat": {
+    "ticket": {
+      "staffRole": "{role:staff}",
+      "category": "{category:support}",
+      "panelChannel": "{channel:tickets}",
+      "logChannel": "{channel:ticket_logs}"
+    },
+    "modlog": "{channel:mod_logs}"
+  }
+}

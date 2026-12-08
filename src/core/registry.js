@@ -3,7 +3,7 @@ const path = require('path');
 
 const TYPES = { string: 3, int: 4, bool: 5, user: 6, channel: 7, role: 8, mention: 9, num: 10, file: 11 };
 const CHANNEL_TYPES = { text: 0, voice: 2, category: 4, news: 5, stage: 13, forum: 15 };
-const ORDER = ['core', 'moderation', 'ticket', 'giveaway', 'invites', 'automod', 'log', 'role', 'config', 'highlight', 'utility', 'misc'];
+const ORDER = ['core', 'events', 'ticket', 'verification', 'invites', 'moderation', 'automod', 'log', 'role', 'config', 'highlight', 'utility', 'misc'];
 
 const categories = new Map(); // key -> { key, label, emoji, desc, entries: [] }
 const commands = new Map();   // top-level name -> def
@@ -13,6 +13,7 @@ function optionJSON(o) {
   const j = { type: TYPES[o.type], name: o.name, description: o.description };
   if (!j.type) throw new Error(`option "${o.name}": unknown type "${o.type}"`);
   if (o.required) j.required = true;
+  if (o.autocomplete) j.autocomplete = true;
   if (o.choices) j.choices = o.choices.map((c) => (Array.isArray(c) ? { name: c[0], value: c[1] } : { name: String(c), value: c }));
   if (o.min != null) j[o.type === 'string' ? 'min_length' : 'min_value'] = o.min;
   if (o.max != null) j[o.type === 'string' ? 'max_length' : 'max_value'] = o.max;
@@ -58,13 +59,13 @@ function register(file, mod) {
         s.options = requiredFirst(s.options);
         const usage = `/${def.name}${s.group ? ` ${s.group}` : ''} ${s.name}`;
         s.usage = usage;
-        entries.push({ usage, args: hint(s.options), description: s.description });
+        if (!def.hidden) entries.push({ usage, args: hint(s.options), description: s.description });
       }
     } else {
       if (!def.run) throw new Error(`${file}: /${def.name} has no run()`);
       def.options = requiredFirst(def.options);
       def.usage = `/${def.name}`;
-      entries.push({ usage: def.usage, args: hint(def.options), description: def.description });
+      if (!def.hidden) entries.push({ usage: def.usage, args: hint(def.options), description: def.description });
     }
     commands.set(def.name, def);
     if (def.aliases) {
@@ -87,7 +88,7 @@ function loadAll() {
 }
 
 function slashPayload() {
-  return [...commands.values()].map(toSlash);
+  return [...commands.values()].filter((d) => !d.hidden).map(toSlash);
 }
 
 /** Find the command + subcommand a slash interaction refers to. */

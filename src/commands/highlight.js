@@ -1,8 +1,9 @@
 const { UserError } = require('../core/context');
 const { db, kv } = require('../core/db');
+const theme = require('../core/theme');
 const ui = require('../core/ui');
 
-const COLOR = ui.colors.peach;
+const COLOR = theme.get().highlight;
 const pub = (name, description, options, run) => ({ name, description, perms: [], options, run });
 const MAX = 15;
 

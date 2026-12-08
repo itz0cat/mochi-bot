@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "prefix": ".",
+  "theme": { "preset": "teal-night" },
+  "ticket": {
+    "max": 2,
+    "cooldownSeconds": 15,
+    "channelPrefix": "support-",
+    "buttonLabel": "Open Support Ticket",
+    "buttonEmoji": "🎫",
+    "buttonStyle": 1,
+    "formEnabled": true,
+    "formTitle": "Support Request",
+    "formQuestions": [
+      { "label": "What do you need help with?", "placeholder": "Describe your issue in detail...", "style": "paragraph", "required": true },
+      { "label": "Account / Order ID (optional)", "placeholder": "Leave blank if not applicable", "style": "short", "required": false }
+    ],
+    "categoryMode": "single",
+    "categories": [
+      { "id": "cat_1", "emoji": "🎫", "label": "General Support", "description": "Questions and general help" },
+      { "id": "cat_2", "emoji": "🛠️", "label": "Bug Report", "description": "Report an issue or glitch" }
+    ],
+    "panelEmbed": {
+      "title": "Support Desk",
+      "description": "Select a category below to open a private channel with our support team.",
+      "color": "#1FB5A0",
+      "footer": "Please avoid pinging staff inside tickets."
+    }
+  }
+}

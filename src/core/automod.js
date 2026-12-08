@@ -4,9 +4,10 @@ const { can } = require('./perms');
 const { setLockdown } = require('./lock');
 const cases = require('./cases');
 const invites = require('./invites');
+const theme = require('./theme');
 const ui = require('./ui');
 
-const COLOR = ui.colors.lavender;
+const COLOR = theme.get().error;
 const defaults = {
   filters: {
     spam: { on: false, limit: 5, window: 5 },
@@ -28,7 +29,7 @@ const defaults = {
   whitelist: { channels: [], roles: [], invites: [] },
   raidmode: false,
   panic: false,
-  antinuke: { on: false, limit: 3, window: 30, trusted: [] },
+  antinuke: { on: false, limit: 3, window: 30, punishment: 'ban', antiBot: true, trusted: [] },
   verify: { role: null },
 };
 const cfg = (gid) => kv.obj(gid, 'automod', defaults);
@@ -38,7 +39,13 @@ const update = (gid, fn) => { const c = cfg(gid); fn(c); return save(gid, c); };
 const spamLog = new Map();   // guild:user -> [timestamps]
 const floodLog = new Map();  // guild:user -> [{text, t}]
 const joinLog = new Map();   // guild -> [timestamps]
-setInterval(() => { const cut = Date.now() - 120_000; for (const [k, v] of spamLog) { const keep = v.filter((t) => t > cut); keep.length ? spamLog.set(k, keep) : spamLog.delete(k); } for (const [k, v] of floodLog) { const keep = v.filter((e) => e.t > cut); keep.length ? floodLog.set(k, keep) : floodLog.delete(k); } }, 60_000).unref();
+setInterval(() => {
+  const cut = Date.now() - 120_000;
+  for (const [k, v] of spamLog) { const keep = v.filter((t) => t > cut); keep.length ? spamLog.set(k, keep) : spamLog.delete(k); }
+  for (const [k, v] of floodLog) { const keep = v.filter((e) => e.t > cut); keep.length ? floodLog.set(k, keep) : floodLog.delete(k); }
+  for (const [k, v] of joinLog) { const keep = v.filter((t) => t > cut); keep.length ? joinLog.set(k, keep) : joinLog.delete(k); }
+  for (const [k, v] of actions) { const keep = v.filter((t) => t > cut - 180_000); keep.length ? actions.set(k, keep) : actions.delete(k); }
+}, 60_000).unref();
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const INVITE_RE = /(?:discord\.gg|discord(?:app)?\.com\/invite|dsc\.gg)\/([\w-]+)/i;
@@ -124,8 +131,25 @@ async function handleMessage(message) {
 async function handleJoin(member) {
   const guild = member.guild;
   const c = cfg(guild.id);
+
+  // Anti-Nuke: block unauthorized bot additions
+  if (member.user.bot && c.antinuke.on && c.antinuke.antiBot) {
+    const logs = await guild.fetchAuditLogs({ type: AuditLogEvent.BotAdd, limit: 1 }).catch(() => null);
+    const entry = logs?.entries.first();
+    const execId = entry?.target?.id === member.id ? entry.executor?.id : null;
+    if (!execId || (execId !== guild.ownerId && execId !== guild.client.user.id && !c.antinuke.trusted.includes(execId))) {
+      await member.kick('Anti-nuke: unauthorized bot').catch(() => {});
+      if (execId) {
+        const execMember = await guild.members.fetch(execId).catch(() => null);
+        if (execMember?.manageable) await execMember.roles.set([], 'Anti-nuke: added unauthorized bot').catch(() => {});
+        await cases.record(guild, { userId: execId, modId: guild.client.user.id, type: 'automod', reason: `Anti-nuke: added unauthorized bot ${member.user.tag}` });
+      }
+      return true;
+    }
+  }
+
   const kickNew = async (why, text) => {
-    await member.send({ embeds: [ui.card({ icon: '🛡️', title: `You could not join ${guild.name}`, desc: text, color: ui.colors.cherry })] }).catch(() => {});
+    await member.send({ embeds: [ui.card({ icon: '🛡️', title: `You could not join ${guild.name}`, desc: text, token: 'error', guild })] }).catch(() => {});
     if (member.kickable) await member.kick(why).catch(() => {});
     await cases.record(guild, { userId: member.id, modId: guild.members.me.id, type: 'automod', reason: `${why}. Kicked.` });
     return true;
@@ -169,11 +193,30 @@ async function nukeCheck(guild, auditType) {
   if (list.length < c.antinuke.limit) return;
   actions.delete(key);
   const member = await guild.members.fetch(id).catch(() => null);
+  const mode = c.antinuke.punishment || 'ban';
   let result = 'I could not stop them (their role is above mine).';
-  if (member?.bannable) { await guild.members.ban(id, { reason: 'Anti-nuke: too many destructive actions' }).catch(() => {}); result = 'They were banned.'; }
-  else if (member?.manageable) { await member.roles.set([], 'Anti-nuke').catch(() => {}); result = 'Their roles were removed.'; }
+  if (mode === 'quarantine' && member?.manageable) {
+    await member.roles.set([], 'Anti-nuke quarantine').catch(() => {});
+    result = 'All roles were stripped (quarantined).';
+  } else if (mode === 'kick' && member?.kickable) {
+    await member.kick('Anti-nuke: too many destructive actions').catch(() => {});
+    result = 'They were kicked.';
+  } else if (member?.bannable) {
+    await guild.members.ban(id, { reason: 'Anti-nuke: too many destructive actions' }).catch(() => {});
+    result = 'They were banned.';
+  } else if (member?.manageable) {
+    await member.roles.set([], 'Anti-nuke').catch(() => {});
+    result = 'Their roles were removed.';
+  }
   await cases.record(guild, { userId: id, modId: guild.client.user.id, type: 'automod', reason: `Anti-nuke: ${list.length} destructive actions in ${c.antinuke.window}s. ${result}` });
 }
-const NUKE_EVENTS = { channelDelete: AuditLogEvent.ChannelDelete, roleDelete: AuditLogEvent.RoleDelete, ban: AuditLogEvent.MemberBanAdd, kick: AuditLogEvent.MemberKick };
+const NUKE_EVENTS = {
+  channelDelete: AuditLogEvent.ChannelDelete,
+  channelCreate: AuditLogEvent.ChannelCreate,
+  roleDelete: AuditLogEvent.GuildRoleDelete || AuditLogEvent.RoleDelete,
+  roleCreate: AuditLogEvent.GuildRoleCreate || AuditLogEvent.RoleCreate,
+  ban: AuditLogEvent.MemberBanAdd,
+  kick: AuditLogEvent.MemberKick,
+};
 
 module.exports = { cfg, save, update, defaults, handleMessage, handleJoin, setPanic, nukeCheck, NUKE_EVENTS, detect, COLOR };

@@ -10,6 +10,6 @@ module.exports = {
     if (!guild) return;
     automod.nukeCheck(guild, automod.NUKE_EVENTS.roleDelete).catch(() => {});
     const label = thing.name ? '**' + thing.name + '**' : 'Unnamed';
-    await logger.sendLog(guild, 'roleDelete', ui.card({ icon: '🗑️', title: 'Role deleted', color: ui.colors.cherry, desc: label + '\nID: ' + thing.id }));
+    await logger.sendLog(guild, 'roleDelete', ui.card({ icon: '🗑️', title: 'Role deleted', token: 'error', guild, desc: label + '\nID: ' + thing.id }));
   },
 };

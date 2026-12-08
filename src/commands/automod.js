@@ -3,11 +3,14 @@ const { UserError } = require('../core/context');
 const { db } = require('../core/db');
 const { truncate } = require('../core/util');
 const A = require('../core/automod');
+const amwizard = require('../components/automodWizard');
+const anwizard = require('../components/antinukeWizard');
 const cases = require('../core/cases');
+const theme = require('../core/theme');
 const ui = require('../core/ui');
 const { hierarchyProblem } = require('../core/perms');
 
-const COLOR = ui.colors.lavender;
+const COLOR = theme.get().error;
 const ENABLED = { name: 'enabled', type: 'bool', required: true, description: 'Turn it on or off' };
 const adm = (name, group, description, options, run, extra = {}) => ({ name, group, description, options, run, ...extra });
 const dot = (on) => (on ? '🟢' : '⚪');
@@ -46,8 +49,12 @@ module.exports = {
   category: { key: 'automod', label: 'Automod', emoji: '🛡️', desc: 'Spam, raid and nuke protection, word filter, verification', color: COLOR },
   commands: [{
     name: 'automod', description: 'Automod and server protection', perms: ['ManageGuild'],
+    aliases: ['am', 'automoderation', 'modshield', 'shield'],
     groups: { filter: 'Turn individual filters on or off', words: 'Blocked word list', whitelist: 'Exempt roles, channels and invites', antinuke: 'Stop people from wrecking the server' },
     subs: [
+      adm('wizard', null, 'Open the interactive AutoMod setup wizard', [], async (ctx) => {
+        await ctx.reply(amwizard.render(ctx.guild), { ephemeral: true });
+      }),
       adm('status', null, 'See what is on and off', [], async (ctx) => {
         const c = A.cfg(ctx.guild.id);
         const lines = FILTERS.map((F) => `${dot(c.filters[F.key].on)} **${F.title}**`);
@@ -78,7 +85,7 @@ module.exports = {
       adm('panic', null, 'Panic button: lock the server and kick new joins', [ENABLED], async (ctx) => {
         await ctx.defer();
         const r = await A.setPanic(ctx.guild, ctx.bool('enabled'), ctx.author.tag);
-        await ctx.reply(ui.card({ icon: ctx.bool('enabled') ? '🚨' : '🌤️', title: ctx.bool('enabled') ? 'Panic mode on' : 'Panic mode off', color: ctx.bool('enabled') ? ui.colors.cherry : ui.colors.matcha, desc: ctx.bool('enabled') ? `Locked **${r.changed}** channels. New members are kicked and members who joined in the last 24 hours cannot chat.` : `Restored **${r.changed}** channels. New members can join again.` }));
+        await ctx.reply(ui.card({ icon: ctx.bool('enabled') ? '🚨' : '🌤️', title: ctx.bool('enabled') ? 'Panic mode on' : 'Panic mode off', token: ctx.bool('enabled') ? 'error' : 'soft', desc: ctx.bool('enabled') ? `Locked **${r.changed}** channels. New members are kicked and members who joined in the last 24 hours cannot chat.` : `Restored **${r.changed}** channels. New members can join again.` }));
       }, { perms: ['Administrator'], botPerms: ['ManageChannels', 'KickMembers'] }),
       adm('raidmode', null, 'Kick everyone who tries to join', [ENABLED], async (ctx) => {
         A.update(ctx.guild.id, (c) => { c.raidmode = ctx.bool('enabled'); });
@@ -107,12 +114,12 @@ module.exports = {
         await ctx.reply(ui.ok(`Released ${user.username}`, `Gave back **${roles.length}** roles and removed the timeout.`));
       }, { perms: ['ModerateMembers'], botPerms: ['ManageRoles', 'ModerateMembers'] }),
       adm('verify', null, 'Post a verification button that gives a role', [{ name: 'role', type: 'role', description: 'Role to give (leave empty to create "Verified")' }, { name: 'channel', type: 'channel', channelTypes: ['text', 'news'], description: 'Where to post it (defaults to here)' }], async (ctx) => {
-        const role = ctx.role('role') || (await ctx.guild.roles.create({ name: 'Verified', color: 0xa8e6cf, reason: 'Verification setup' }));
+        const role = ctx.role('role') || (await ctx.guild.roles.create({ name: 'Verified', color: theme.get(ctx.guild.id).soft, reason: 'Verification setup' }));
         const ch = ctx.chan('channel') || ctx.channel;
         A.update(ctx.guild.id, (c) => { c.verify.role = role.id; });
         await ch.send({
-          embeds: [ui.card({ icon: '✅', title: 'Verify to join the server', desc: 'Press the button below to prove you are human and unlock the server.', color: ui.colors.matcha })],
-          components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('verify:go').setLabel('Verify me').setEmoji('🌸').setStyle(ButtonStyle.Success))],
+          embeds: [ui.card({ icon: '✅', title: 'Verify to join the server', desc: 'Press the button below to prove you are human and unlock the server.', token: 'soft', guild: ctx.guild })],
+          components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('verify:go').setLabel('Verify me').setEmoji('✅').setStyle(ButtonStyle.Success))],
         });
         await ctx.reply(ui.ok('Verification is ready', `Pressing the button gives ${role}.`, `Last step: make your channels visible only to ${role.name} in the channel permissions.`), { ephemeral: true });
       }, { botPerms: ['ManageRoles', 'SendMessages'] }),
@@ -188,5 +195,14 @@ module.exports = {
         await ctx.reply(ui.ok(trust ? 'Member trusted' : 'Trust removed', `${ctx.user('user')} ${trust ? 'can now do destructive actions without anti-nuke stepping in' : 'is watched like everyone else'}.`));
       }, { perms: ['Administrator'] }),
     ],
+  },
+  {
+    name: 'antinuke',
+    aliases: ['an', 'wick', 'nukeprotect', 'antiwizz'],
+    description: 'Anti-Nuke protection wizard',
+    perms: ['Administrator'],
+    async run(ctx) {
+      await ctx.reply(anwizard.render(ctx.guild), { ephemeral: true });
+    },
   }],
 };

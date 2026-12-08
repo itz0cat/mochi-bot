@@ -9,3 +9,4 @@ data/
 *.log
 *.zip
 .DS_Store
+.agy-session

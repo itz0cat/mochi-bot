@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "prefix": ".",
+  "theme": { "preset": "teal-night" },
+  "welcome": {
+    "on": true,
+    "message": "Welcome {user} to **{server}**! Say hi — you are member **#{count}**.",
+    "dmOn": false
+  },
+  "automod": {
+    "action": "delete",
+    "filters": {
+      "spam": { "on": true, "limit": 6, "window": 5 },
+      "massmention": { "on": true, "limit": 5 },
+      "ghostping": { "on": true },
+      "invite": { "on": true }
+    }
+  },
+  "ticket": {
+    "max": 1,
+    "formEnabled": true,
+    "buttonLabel": "Ask Staff",
+    "buttonEmoji": "💬"
+  }
+}

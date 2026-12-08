@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "prefix": ".",
+  "theme": {
+    "preset": "teal-night"
+  },
+  "automod": {
+    "action": "timeout",
+    "timeoutMins": 10,
+    "filters": {
+      "spam": {
+        "on": true,
+        "limit": 5,
+        "window": 5
+      },
+      "invite": {
+        "on": true
+      }
+    }
+  }
+}

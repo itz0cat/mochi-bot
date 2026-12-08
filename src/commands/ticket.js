@@ -1,10 +1,13 @@
 const { ChannelType, PermissionFlagsBits: P, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const { UserError } = require('../core/context');
 const T = require('../core/tickets');
-const { truncate } = require('../core/util');
+const { truncate, parseColor } = require('../core/util');
+const { parseEmbedAttachment } = require('../core/embedUtil');
+const twizard = require('../components/ticketWizard');
+const theme = require('../core/theme');
 const ui = require('../core/ui');
 
-const COLOR = ui.colors.sky;
+const COLOR = theme.get().primary;
 
 function inTicket(ctx) {
   const t = T.byChannel(ctx.channel.id);
@@ -19,8 +22,47 @@ module.exports = {
   category: { key: 'ticket', label: 'Tickets', emoji: '🎫', desc: 'Private support channels with transcripts', color: COLOR },
   commands: [{
     name: 'ticket', description: 'Support ticket system',
+    aliases: ['t', 'tickets', 'supportticket', 'tkt'],
     groups: {},
     subs: [
+      {
+        name: 'wizard', description: 'Interactive ticket setup & custom embed wizard', perms: ['ManageGuild'],
+        async run(ctx) {
+          await ctx.reply(twizard.render(ctx.guild), { ephemeral: true });
+        },
+      },
+      {
+        name: 'embed', description: 'Customize the ticket panel embed manually or by uploading a JSON file', perms: ['ManageGuild'],
+        options: [
+          { name: 'title', type: 'string', max: 200, description: 'Embed title' },
+          { name: 'description', type: 'string', max: 1500, description: 'Embed description' },
+          { name: 'color', type: 'string', max: 20, description: 'Hex color like #aed9f7' },
+          { name: 'footer', type: 'string', max: 200, description: 'Footer text' },
+          { name: 'image', type: 'string', max: 300, description: 'Image URL' },
+          { name: 'button_label', type: 'string', max: 80, description: 'Button label' },
+          { name: 'button_emoji', type: 'string', max: 30, description: 'Button emoji' },
+          { name: 'embed_file', type: 'file', description: 'Upload a .json embed file' },
+        ],
+        async run(ctx) {
+          const cur = T.cfg(ctx.guild.id);
+          let panelEmbed = cur.panelEmbed ? { ...cur.panelEmbed } : {};
+          const file = ctx.interaction?.options?.getAttachment?.('embed_file') || ctx.message?.attachments?.first();
+          if (file) panelEmbed = await parseEmbedAttachment(file);
+          if (ctx.str('title')) panelEmbed.title = ctx.str('title');
+          if (ctx.str('description')) panelEmbed.description = ctx.str('description');
+          if (ctx.str('footer')) panelEmbed.footer = ctx.str('footer');
+          if (ctx.str('image') && /^https?:\/\//i.test(ctx.str('image'))) panelEmbed.image = ctx.str('image');
+          if (ctx.str('color')) {
+            const c = parseColor(ctx.str('color'));
+            if (c != null) panelEmbed.color = c;
+          }
+          const patch = { panelEmbed: Object.keys(panelEmbed).length ? panelEmbed : cur.panelEmbed };
+          if (ctx.str('button_label')) patch.buttonLabel = ctx.str('button_label');
+          if (ctx.str('button_emoji')) patch.buttonEmoji = ctx.str('button_emoji');
+          T.saveCfg(ctx.guild.id, patch);
+          await ctx.reply({ content: '✅ Ticket panel embed updated! Preview:', ...T.panelMessage(null, null, ctx.guild.id) }, { ephemeral: true });
+        },
+      },
       {
         name: 'setup', description: 'One click: creates the role, category, logs and the Create ticket panel', perms: ['Administrator'], botPerms: ['ManageChannels', 'ManageRoles'], cooldown: 15,
         options: [
@@ -34,7 +76,7 @@ module.exports = {
           const g = ctx.guild;
           const reason = `Ticket setup by ${ctx.author.tag}`;
           try {
-            const role = ctx.role('staff_role') || (await g.roles.create({ name: 'Ticket support', color: 0xaed9f7, mentionable: true, reason }));
+            const role = ctx.role('staff_role') || (await g.roles.create({ name: 'Ticket support', color: theme.get(g.id).primary, mentionable: true, reason }));
             const category = ctx.chan('category') || (await g.channels.create({
               name: 'Tickets', type: ChannelType.GuildCategory, reason,
               permissionOverwrites: [
@@ -51,7 +93,7 @@ module.exports = {
                 { id: ctx.client.user.id, allow: [P.ViewChannel, P.SendMessages, P.EmbedLinks] },
               ],
             }));
-            const msg = await panel.send(T.panelMessage());
+            const msg = await panel.send(T.panelMessage(null, null, g.id));
             T.saveCfg(g.id, { staffRole: role.id, category: category.id, logChannel: log.id, panelChannel: panel.id });
             await ctx.reply({
               embeds: [ui.card({
@@ -77,7 +119,7 @@ module.exports = {
         ],
         async run(ctx) {
           const ch = ctx.chan('channel') || ctx.channel;
-          const msg = await ch.send(T.panelMessage(ctx.str('title'), ctx.str('description')));
+          const msg = await ch.send(T.panelMessage(ctx.str('title'), ctx.str('description'), ctx.guild.id));
           T.saveCfg(ctx.guild.id, { panelChannel: ch.id });
           await ctx.reply(ui.ok('Panel posted', `The Create ticket button is live in ${ch}.`, { hint: `Jump to it: ${msg.url}` }), { ephemeral: true });
         },
@@ -113,7 +155,7 @@ module.exports = {
         async run(ctx) {
           const t = inTicket(ctx);
           staffOnly(ctx);
-          await ctx.reply(ui.card({ icon: '🗑️', title: 'Deleting this ticket in 5 seconds', desc: 'Saving a transcript first.', color: ui.colors.cherry }));
+          await ctx.reply(ui.card({ icon: '🗑️', title: 'Deleting this ticket in 5 seconds', desc: 'Saving a transcript first.', token: 'error' }));
           await T.deleteTicket(ctx.client, ctx.guild, t, ctx.author);
         },
       },
@@ -189,7 +231,7 @@ module.exports = {
         name: 'list', description: 'List open tickets', perms: ['ManageChannels'],
         async run(ctx) {
           const list = T.openAll(ctx.guild.id);
-          if (!list.length) return ctx.reply(ui.card({ icon: '🌷', title: 'No open tickets', desc: 'Everything is quiet.', color: ui.colors.mint }));
+          if (!list.length) return ctx.reply(ui.card({ icon: '🌷', title: 'No open tickets', desc: 'Everything is quiet.', token: 'soft' }));
           await ctx.reply(ui.card({ icon: '🎫', title: `${list.length} open ${list.length === 1 ? 'ticket' : 'tickets'}`, color: COLOR,
             desc: list.slice(0, 20).map((t) => `<#${t.channel_id}> by <@${t.opener_id}>${t.claimed_by ? ` (claimed by <@${t.claimed_by}>)` : ''}${t.status === 'closed' ? ' closed' : ''}`).join('\n') }));
         },

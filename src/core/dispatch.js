@@ -50,7 +50,10 @@ async function runCommand(ctx, def, sub) {
     if (err instanceof UserError) {
       return ctx.reply(ui.err(err.title, err.desc, err.hint), { ephemeral: true }).catch(() => {});
     }
-    console.error(`[command] ${label} failed:`, err);
+    if (err?.code === 50013 || err?.code === 50001) {
+      return ctx.reply(ui.err('Missing Discord permissions', 'I do not have permission to do that here.', 'Check my role permissions and role position in Server Settings > Roles.'), { ephemeral: true }).catch(() => {});
+    }
+    console.error(`[command] ${label} failed (guild=${ctx.guild?.id || 'DM'}, user=${ctx.author?.id}):`, err);
     return ctx
       .reply(ui.err('Something went wrong', 'That command hit a snag and did not finish.', 'Try again in a moment. If it keeps happening, tell the bot owner.'), { ephemeral: true })
       .catch(() => {});

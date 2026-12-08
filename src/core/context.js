@@ -1,4 +1,5 @@
 const { MessageFlags, EmbedBuilder } = require('discord.js');
+const { applyGuildTheme } = require('./ui');
 
 /** Throw this from a command to show a friendly error: throw new UserError('Title', 'What went wrong and how to fix it') */
 class UserError extends Error {
@@ -10,11 +11,16 @@ class UserError extends Error {
   }
 }
 
-function norm(p) {
-  if (p instanceof EmbedBuilder) return { embeds: [p] };
-  if (Array.isArray(p)) return { embeds: p };
-  if (typeof p === 'string') return { content: p };
-  return { ...p };
+function norm(p, guildId = null) {
+  let out;
+  if (p instanceof EmbedBuilder) out = { embeds: [p] };
+  else if (Array.isArray(p)) out = { embeds: p };
+  else if (typeof p === 'string') out = { content: p };
+  else out = { ...p };
+  if (guildId && Array.isArray(out.embeds)) {
+    for (const e of out.embeds) applyGuildTheme(e, guildId);
+  }
+  return out;
 }
 
 /**
@@ -56,7 +62,7 @@ class Ctx {
 
   // ---- replying ----
   async reply(payload, { ephemeral, fetch = false } = {}) {
-    const p = norm(payload);
+    const p = norm(payload, this.guild?.id);
     const eph = ephemeral ?? p.ephemeral;
     delete p.ephemeral;
     if (p.allowedMentions === undefined) p.allowedMentions = { parse: [] };
@@ -90,7 +96,7 @@ class Ctx {
   }
 
   async edit(payload) {
-    const p = norm(payload);
+    const p = norm(payload, this.guild?.id);
     if (p.allowedMentions === undefined) p.allowedMentions = { parse: [] };
     if (this.interaction) return this.interaction.editReply(p);
     return this.lastSent ? this.lastSent.edit(p) : this.reply(p);
@@ -98,7 +104,7 @@ class Ctx {
 
   /** Send a normal message in the channel (not a reply). */
   async send(payload) {
-    const p = norm(payload);
+    const p = norm(payload, this.guild?.id);
     if (p.allowedMentions === undefined) p.allowedMentions = { parse: [] };
     return this.channel.send(p);
   }
@@ -106,7 +112,7 @@ class Ctx {
 
 /** Respond to a button/select/modal interaction no matter its current state. */
 async function respond(interaction, payload, { ephemeral = true } = {}) {
-  const p = norm(payload);
+  const p = norm(payload, interaction.guildId || interaction.guild?.id);
   if (p.allowedMentions === undefined) p.allowedMentions = { parse: [] };
   if (ephemeral) p.flags = MessageFlags.Ephemeral;
   if (interaction.deferred && !interaction.replied) { delete p.flags; return interaction.editReply(p); }

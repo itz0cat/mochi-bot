@@ -3,9 +3,10 @@ const { kv } = require('../core/db');
 const { fillTemplate, truncate } = require('../core/util');
 const { commands, categories } = require('../core/registry');
 const { defaultPrefix } = require('../config');
+const theme = require('../core/theme');
 const ui = require('../core/ui');
 
-const COLOR = ui.colors.strawberry;
+const COLOR = theme.get().primary;
 const adm = (name, description, options, run, extra = {}) => ({ name, description, options, run, ...extra });
 
 const DEFAULT_WELCOME = 'Welcome {user} to **{server}**! You are member **#{count}**.';
@@ -92,8 +93,8 @@ module.exports = {
         const w = welcomeCfg(ctx.guild.id);
         await ctx.reply({ embeds: [
           ui.card({ icon: '👋', title: 'Welcome message', desc: await preview(ctx, w.message, ctx.me), color: COLOR, hint: w.on ? undefined : 'Currently off. Turn it on with /config welcome.' }),
-          ui.card({ icon: '🌙', title: 'Goodbye message', desc: await preview(ctx, w.goodbye, ctx.me), color: ui.colors.butter, hint: w.goodbyeOn ? undefined : 'Currently off. Turn it on with /config goodbye.' }),
-          ui.card({ icon: '💌', title: 'Welcome DM', desc: await preview(ctx, w.dm, ctx.me), color: ui.colors.sky, hint: w.dmOn ? undefined : 'Currently off. Turn it on with /config dmwelcome.' }),
+          ui.card({ icon: '🌙', title: 'Goodbye message', desc: await preview(ctx, w.goodbye, ctx.me), token: 'highlight', hint: w.goodbyeOn ? undefined : 'Currently off. Turn it on with /config goodbye.' }),
+          ui.card({ icon: '💌', title: 'Welcome DM', desc: await preview(ctx, w.dm, ctx.me), token: 'primary', hint: w.dmOn ? undefined : 'Currently off. Turn it on with /config dmwelcome.' }),
         ] });
       }),
       adm('modrole', 'Let a role use moderation commands', [{ name: 'role', type: 'role', description: 'Leave empty to remove' }], async (ctx) => {

@@ -3,9 +3,10 @@ const { UserError } = require('../core/context');
 const { getJson } = require('../core/http');
 const { ts, truncate, parseColor, ID_RE, chunk } = require('../core/util');
 const { paginate } = require('../core/pager');
+const theme = require('../core/theme');
 const ui = require('../core/ui');
 
-const COLOR = ui.colors.strawberry;
+const COLOR = theme.get().soft;
 const ICON = (u) => u.displayAvatarURL({ size: 1024 });
 
 module.exports = {
@@ -136,7 +137,7 @@ module.exports = {
         if (!cur) throw new UserError('City not found', `I could not find the weather for "${truncate(ctx.str('city'), 40)}".`, 'Try the city name only, like Paris.');
         const where = d.nearest_area?.[0]?.areaName?.[0]?.value || ctx.str('city');
         await ctx.reply(ui.card({
-          icon: '🌤️', title: `Weather in ${where}`, desc: `**${cur.weatherDesc?.[0]?.value || ''}**`, color: ui.colors.sky,
+          icon: '🌤️', title: `Weather in ${where}`, desc: `**${cur.weatherDesc?.[0]?.value || ''}**`, token: 'primary',
           fields: [{ name: 'Temperature', value: `${cur.temp_C}°C / ${cur.temp_F}°F` }, { name: 'Feels like', value: `${cur.FeelsLikeC}°C` }, { name: 'Humidity', value: `${cur.humidity}%` }, { name: 'Wind', value: `${cur.windspeedKmph} km/h` }],
         }));
       },

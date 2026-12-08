@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "prefix": ".",
+  "prefixes": [
+    ".",
+    "!"
+  ],
+  "timezone": "UTC",
+  "dateFormat": "YYYY-MM-DD HH:mm",
+  "footerText": "Kat Security",
+  "theme": {
+    "preset": "teal-night",
+    "colors": {
+      "background": "#1E2A2F",
+      "primary": "#1FB5A0",
+      "soft": "#A8E6CF",
+      "highlight": "#F2C14E",
+      "error": "#E4572E"
+    },
+    "emoji": {
+      "ok": "✅",
+      "err": "❌",
+      "warn": "⚠️",
+      "info": "ℹ️"
+    }
+  },
+  "staff": {
+    "modRole": "123456789012345678",
+    "adminRole": "123456789012345678"
+  },
+  "welcome": {
+    "on": true,
+    "channel": "123456789012345678",
+    "message": "Welcome {user} to {server}!",
+    "goodbyeOn": false,
+    "goodbyeChannel": null,
+    "goodbye": "{username} left {server}.",
+    "dmOn": false,
+    "dm": "Welcome to {server}!",
+    "autorole": null
+  },
+  "ticket": {
+    "staffRole": "123456789012345678",
+    "category": "123456789012345678",
+    "logChannel": "123456789012345678",
+    "panelChannel": "123456789012345678",
+    "max": 1,
+    "cooldownSeconds": 15,
+    "autoCloseHours": 0,
+    "blacklist": [],
+    "channelPrefix": "support-",
+    "buttonLabel": "Open Ticket",
+    "buttonEmoji": "🎫",
+    "buttonStyle": 1,
+    "formEnabled": true,
+    "formTitle": "Support Form",
+    "formQuestions": [
+      {
+        "label": "What do you need help with?",
+        "style": "paragraph",
+        "required": true
+      }
+    ],
+    "categories": [],
+    "categoryMode": "single",
+    "panelEmbed": null,
+    "openEmbed": null
+  },
+  "events": {
+    "channel": null,
+    "manager": null,
+    "ping": null,
+    "partner": null,
+    "role": null,
+    "invites": 0,
+    "messages": 0,
+    "voiceMinutes": 0,
+    "bonus": [],
+    "blacklist": [],
+    "templates": {}
+  },
+  "verification": {
+    "enabled": true,
+    "channelId": null,
+    "roleId": null,
+    "unverifiedRoleId": null,
+    "logChannelId": null,
+    "mode": "role",
+    "buttonLabel": "Verify Account",
+    "buttonEmoji": "🛡️",
+    "embed": null
+  },
+  "automod": {
+    "action": "timeout",
+    "timeoutMins": 10,
+    "raidmode": false,
+    "panic": false,
+    "words": [
+      "badword"
+    ],
+    "whitelist": {
+      "channels": [],
+      "roles": [],
+      "invites": []
+    },
+    "filters": {
+      "spam": {
+        "on": true,
+        "limit": 5,
+        "window": 5
+      },
+      "flood": {
+        "on": true,
+        "repeats": 3
+      },
+      "caps": {
+        "on": true,
+        "pct": 70,
+        "min": 10
+      },
+      "invite": {
+        "on": true
+      },
+      "link": {
+        "on": false
+      },
+      "massmention": {
+        "on": true,
+        "limit": 5
+      },
+      "zalgo": {
+        "on": true
+      },
+      "ghostping": {
+        "on": true
+      },
+      "nsfw": {
+        "on": false
+      },
+      "alt": {
+        "on": false,
+        "days": 3
+      },
+      "raid": {
+        "on": true,
+        "joins": 5,
+        "window": 10
+      },
+      "words": {
+        "on": true
+      }
+    },
+    "antinuke": {
+      "on": true,
+      "limit": 3,
+      "window": 30,
+      "punishment": "quarantine",
+      "antiBot": true,
+      "trusted": []
+    },
+    "verify": {
+      "role": null
+    }
+  },
+  "invites": {
+    "channel": null,
+    "log": true,
+    "minAge": 3,
+    "blacklist": [],
+    "ranks": [],
+    "countBots": false,
+    "countRejoins": false,
+    "countFake": false
+  },
+  "moderation": {
+    "defaultReason": "Rule violation",
+    "dmOnPunish": true,
+    "warnExpiryDays": 30,
+    "maxPurge": 100
+  },
+  "subverify": {
+    "enabled": true,
+    "channelId": null,
+    "roleId": null,
+    "ytChannel": "Itz0Cat",
+    "sticky": true
+  },
+  "logs": {
+    "channel": null,
+    "events": {
+      "messageDelete": true
+    },
+    "ignore": []
+  },
+  "modlog": null,
+  "stickyRoles": [],
+  "stickies": {},
+  "autoresponders": [],
+  "customcmds": {},
+  "hlblocks": {},
+  "disabled": [],
+  "commandSettings": {},
+  "build": {
+    "enabled": true,
+    "cooldownMinutes": 5,
+    "dailyCap": 10,
+    "defaultStyle": "clean",
+    "maxRoles": 25,
+    "maxCategories": 8,
+    "maxChannels": 40,
+    "allowElevatedPermissions": false
+  }
+}

@@ -16,8 +16,8 @@ function can(member, perms) {
   if (member.permissions.has(PermissionFlagsBits.Administrator)) return true;
   const list = Array.isArray(perms) ? perms : [perms];
   const staff = kv.get(member.guild.id, 'staff', {});
-  const isAdminRole = staff.adminRole && member.roles.cache.has(staff.adminRole);
-  const isModRole = staff.modRole && member.roles.cache.has(staff.modRole);
+  const isAdminRole = staff.adminRole && member.guild.roles.cache.has(staff.adminRole) && member.roles.cache.has(staff.adminRole);
+  const isModRole = staff.modRole && member.guild.roles.cache.has(staff.modRole) && member.roles.cache.has(staff.modRole);
   return list.every((p) => member.permissions.has(PermissionFlagsBits[p]) || isAdminRole || (isModRole && MOD_PERMS.has(p)));
 }
 

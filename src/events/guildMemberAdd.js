@@ -30,17 +30,17 @@ module.exports = {
       const ch = guild.channels.cache.get(w.channel);
       if (ch?.isTextBased()) {
         await ch.send({
-          embeds: [ui.card({ icon: '🌸', desc: fillTemplate(w.message, { user: member.user, guild }), color: ui.colors.strawberry, thumb: member.user.displayAvatarURL() })],
+          embeds: [ui.card({ icon: '', desc: fillTemplate(w.message, { user: member.user, guild }), token: 'primary', guild, thumb: member.user.displayAvatarURL() })],
           allowedMentions: { users: [member.id] },
         }).catch(() => {});
       }
     }
     if (w.dmOn && !member.user.bot) {
-      await member.send({ embeds: [ui.card({ icon: '💌', desc: fillTemplate(w.dm, { user: member.user, guild }), color: ui.colors.sky })] }).catch(() => {});
+      await member.send({ embeds: [ui.card({ icon: '💌', desc: fillTemplate(w.dm, { user: member.user, guild }), token: 'primary', guild })] }).catch(() => {});
     }
 
     await logger.sendLog(guild, 'memberJoin', ui.card({
-      icon: '📥', title: 'Member joined', color: ui.colors.matcha, thumb: member.user.displayAvatarURL(),
+      icon: '📥', title: 'Member joined', token: 'soft', guild, thumb: member.user.displayAvatarURL(),
       desc: ui.kv([['Member', `<@${member.id}>`], ['Account created', ts(member.user.createdTimestamp)], ['Members now', guild.memberCount]]),
     }));
   },

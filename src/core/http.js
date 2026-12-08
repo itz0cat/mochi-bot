@@ -5,7 +5,7 @@ async function getJson(url, { headers = {}, timeout = 7000 } = {}) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeout);
   try {
-    const res = await fetch(url, { headers: { 'User-Agent': 'MochiBot/1.0', ...headers }, signal: ctrl.signal });
+    const res = await fetch(url, { headers: { 'User-Agent': 'KatBot/1.0', ...headers }, signal: ctrl.signal });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.json();

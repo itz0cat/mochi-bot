@@ -20,7 +20,7 @@ const client = new Client({
 });
 
 registry.loadAll();
-console.log(`[mochi] ${registry.commands.size} slash commands loaded`);
+console.log(`[kat] ${registry.commands.size} slash commands loaded`);
 
 // Buttons, menus and modals: files in src/components export { id, run(client, interaction) } (or an array of them)
 client.components = new Map([[pager.id, pager]]);
@@ -48,5 +48,12 @@ process.on('uncaughtException', (err) => console.error('[uncaughtException]', er
 // } catch (err) {
 //   console.error('[catafk] Failed to start:', err);
 // }
+
+// Start OAuth2 Verification HTTP Server
+try {
+  require('./src/core/oauthServer').start(client);
+} catch (err) {
+  console.error('[oauth] Failed to start:', err);
+}
 
 client.login(process.env.TOKEN);

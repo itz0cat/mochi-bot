@@ -3,9 +3,10 @@ const { UserError } = require('../core/context');
 const { kv } = require('../core/db');
 const { ts } = require('../core/util');
 const logger = require('../core/logger');
+const theme = require('../core/theme');
 const ui = require('../core/ui');
 
-const COLOR = ui.colors.mint;
+const COLOR = theme.get().soft;
 const adm = (name, description, options, run, extra = {}) => ({ name, description, options, run, ...extra });
 const EVENT_CHOICES = Object.entries(logger.EVENTS).map(([k, v]) => [v, k]);
 

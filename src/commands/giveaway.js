@@ -1,13 +1,18 @@
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const { UserError } = require('../core/context');
-const { parseDuration, fmtDuration, ts, truncate, chunk, ID_RE } = require('../core/util');
+const { parseDuration, fmtDuration, ts, truncate, chunk, ID_RE, parseColor } = require('../core/util');
 const scheduler = require('../core/scheduler');
 const { paginate } = require('../core/pager');
 const { db } = require('../core/db');
 const G = require('../core/giveaways');
+const I = require('../core/invites');
+const activity = require('../core/activity');
+const { parseEmbedAttachment } = require('../core/embedUtil');
+const gwizard = require('../components/giveawayWizard');
+const theme = require('../core/theme');
 const ui = require('../core/ui');
 
-const COLOR = ui.colors.peach;
+const COLOR = theme.get().highlight;
 const ID = { name: 'id', type: 'int', min: 1, description: 'Giveaway ID (defaults to the newest)' };
 
 const isManager = async (ctx) => {
@@ -26,9 +31,10 @@ const sub = (name, description, extra, run) => ({ name, description, check: isMa
 const adminSub = (name, group, description, extra, run) => ({ name, group, description, ...extra, run });
 
 module.exports = {
-  category: { key: 'giveaway', label: 'Giveaways', emoji: '🎁', desc: 'Giveaways, drops, requirements and bonus entries', color: COLOR },
+  category: { key: 'events', label: 'Events', emoji: '🎉', desc: 'Giveaways, drops, leaderboards, requirements and wizards', color: COLOR },
   commands: [{
-    name: 'giveaway', description: 'Run giveaways', perms: ['ManageGuild'],
+    name: 'giveaway', description: 'Run giveaways and event drops', perms: ['ManageGuild'],
+    aliases: ['gw', 'g', 'event', 'events'],
     groups: {
       requirements: 'Entry requirements and bonus entries',
       blacklist: 'Block members from giveaways',
@@ -36,6 +42,10 @@ module.exports = {
       settings: 'Giveaway server settings',
     },
     subs: [
+      sub('wizard', 'Interactive setup wizard for giveaways and drops', {}, async (ctx) => {
+        const draft = gwizard.createDraft(ctx.guild.id, ctx.author.id, ctx.channel.id);
+        await ctx.reply(gwizard.render(ctx.guild, draft), { ephemeral: true });
+      }),
       sub('start', 'Start a giveaway', {
         options: [
           { name: 'prize', type: 'string', required: true, max: 200, description: 'What are you giving away?' },
@@ -44,16 +54,45 @@ module.exports = {
           { name: 'channel', type: 'channel', channelTypes: ['text', 'news'], description: 'Where to post it (defaults to the giveaway channel or here)' },
           { name: 'role', type: 'role', description: 'Members need this role to enter' },
           { name: 'invites', type: 'int', min: 1, description: 'Members need this many invites to enter' },
+          { name: 'messages', type: 'int', min: 1, description: 'Members need this many messages to enter' },
+          { name: 'voice_minutes', type: 'int', min: 1, description: 'Members need this many minutes in voice to enter' },
           { name: 'partner', type: 'string', description: 'ID of a server members must be in (I must be in it too)' },
+          { name: 'embed_title', type: 'string', max: 200, description: 'Custom embed title' },
+          { name: 'embed_desc', type: 'string', max: 1500, description: 'Custom embed description ({prize}, {ends}, {host}, {winners}, {entries}, {requirements})' },
+          { name: 'embed_color', type: 'string', max: 20, description: 'Custom hex color, like #ffb7d5' },
+          { name: 'embed_file', type: 'file', description: 'Upload a .json embed file to customize the giveaway embed' },
         ],
       }, async (ctx) => {
         const c = G.cfg(ctx.guild.id);
         const ch = ctx.chan('channel') || (c.channel && ctx.guild.channels.cache.get(c.channel)) || ctx.channel;
         const partner = ctx.str('partner');
         if (partner && !ID_RE.test(partner)) throw new UserError('Invalid server ID', 'The partner must be a server ID (a long number).');
+
+        let embedCfg = null;
+        const file = ctx.interaction?.options?.getAttachment?.('embed_file') || ctx.message?.attachments?.first();
+        if (file) {
+          embedCfg = await parseEmbedAttachment(file);
+        }
+        if (ctx.str('embed_title') || ctx.str('embed_desc') || ctx.str('embed_color')) {
+          embedCfg = embedCfg || {};
+          if (ctx.str('embed_title')) embedCfg.title = ctx.str('embed_title');
+          if (ctx.str('embed_desc')) embedCfg.description = ctx.str('embed_desc');
+          if (ctx.str('embed_color')) {
+            const col = parseColor(ctx.str('embed_color'));
+            if (col != null) embedCfg.color = col;
+          }
+        }
+
         const { g, msg } = await G.start(ctx.client, ctx.guild, {
           channel: ch, host: ctx.author, prize: ctx.str('prize'), winners: ctx.int('winners') || 1, durationMs: dur(ctx),
-          req: { role: ctx.role('role')?.id, invites: ctx.int('invites'), partner },
+          req: {
+            role: ctx.role('role')?.id,
+            invites: ctx.int('invites'),
+            messages: ctx.int('messages'),
+            voiceMinutes: ctx.int('voice_minutes'),
+            partner,
+          },
+          embedCfg,
         });
         await ctx.reply(ui.card({ icon: '🎁', title: 'Giveaway started', desc: `**${truncate(g.prize, 100)}** ends ${ts(g.ends_at)} in ${ch}.`, hint: `Giveaway ${g.id}. Jump to it: ${msg.url}`, color: COLOR }), { ephemeral: true });
       }),
@@ -138,7 +177,7 @@ module.exports = {
       }),
       sub('winnerinfo', 'See who won a giveaway', { check: undefined, perms: [], options: [ID] }, async (ctx) => {
         const g = G.find(ctx, ['ended']);
-        await ctx.reply(ui.card({ icon: '🏆', title: truncate(g.prize, 200), desc: g.winner_ids.length ? g.winner_ids.map((w) => `<@${w}>`).join('\n') : 'Nobody entered.', hint: `Giveaway ${g.id}`, color: ui.colors.matcha }));
+        await ctx.reply(ui.card({ icon: '🏆', title: truncate(g.prize, 200), desc: g.winner_ids.length ? g.winner_ids.map((w) => `<@${w}>`).join('\n') : 'Nobody entered.', hint: `Giveaway ${g.id}`, token: 'soft' }));
       }),
 
       adminSub('role', 'requirements', 'Require a role to enter (default for new giveaways)', { options: [{ name: 'role', type: 'role', description: 'Leave empty to remove the requirement' }] }, async (ctx) => {
@@ -148,6 +187,14 @@ module.exports = {
       adminSub('invites', 'requirements', 'Require a number of invites to enter (default for new giveaways)', { options: [{ name: 'count', type: 'int', required: true, min: 0, max: 1000, description: '0 removes the requirement' }] }, async (ctx) => {
         G.saveCfg(ctx.guild.id, { invites: ctx.int('count') });
         await ctx.reply(ctx.int('count') ? ui.ok('Invite requirement set', `New giveaways need **${ctx.int('count')}** invites.`) : ui.ok('Invite requirement removed'));
+      }),
+      adminSub('messages', 'requirements', 'Require a message count to enter (default for new giveaways)', { options: [{ name: 'count', type: 'int', required: true, min: 0, max: 100000, description: '0 removes the requirement' }] }, async (ctx) => {
+        G.saveCfg(ctx.guild.id, { messages: ctx.int('count') });
+        await ctx.reply(ctx.int('count') ? ui.ok('Message requirement set', `New giveaways need **${ctx.int('count')}** messages.`) : ui.ok('Message requirement removed'));
+      }),
+      adminSub('voicetime', 'requirements', 'Require voice minutes to enter (default for new giveaways)', { options: [{ name: 'minutes', type: 'int', required: true, min: 0, max: 100000, description: '0 removes the requirement' }] }, async (ctx) => {
+        G.saveCfg(ctx.guild.id, { voiceMinutes: ctx.int('minutes') });
+        await ctx.reply(ctx.int('minutes') ? ui.ok('Voice requirement set', `New giveaways need **${ctx.int('minutes')}m** in voice.`) : ui.ok('Voice requirement removed'));
       }),
       adminSub('bonusrole', 'requirements', 'Give a role extra entries', { options: [{ name: 'role', type: 'role', required: true, description: 'Which role' }, { name: 'entries', type: 'int', required: true, min: 1, max: 50, description: 'Extra entries' }] }, async (ctx) => {
         const c = G.cfg(ctx.guild.id);
@@ -239,5 +286,64 @@ module.exports = {
         await ctx.reply(id ? ui.ok('Partner server set', 'New giveaways require membership there. I must be in that server to check it.') : ui.ok('Partner requirement removed'));
       }),
     ],
+  },
+  {
+    name: 'leaderboard',
+    aliases: ['lb', 'top', 'ranks', 'board'],
+    description: 'View server leaderboards for invites, messages, or voice time',
+    options: [
+      {
+        name: 'type', type: 'string', description: 'Which leaderboard to view',
+        choices: [['Messages', 'messages'], ['Invites', 'invites'], ['Voice Time', 'voice']],
+      },
+    ],
+    async run(ctx) {
+      const type = ctx.str('type') || 'messages';
+      const medals = ['🥇', '🥈', '🥉'];
+      if (type === 'invites') {
+        const rows = db.prepare('SELECT *, (regular + bonus - leaves - fake) AS total FROM invite_stats WHERE guild_id = ? AND (regular + bonus - leaves - fake) > 0 ORDER BY total DESC LIMIT 50').all(ctx.guild.id);
+        if (!rows.length) return ctx.reply(ui.card({ icon: '🌷', title: 'Invite Leaderboard', desc: 'Nobody has invites yet.', color: COLOR }));
+        let n = 0;
+        return paginate(ctx, chunk(rows, 10).map((part) => ui.card({ icon: '🏆', title: 'Invite Leaderboard', desc: part.map((r) => `${medals[n] || `**${n + 1}.**`} <@${r.user_id}> — **${r.total}** invites${(n++, '')}`).join('\n'), color: COLOR })));
+      }
+      if (type === 'voice') {
+        const rows = activity.leaderboard(ctx.guild.id, 'voice', 50);
+        if (!rows.length) return ctx.reply(ui.card({ icon: '🌷', title: 'Voice Leaderboard', desc: 'No voice activity recorded yet.', color: COLOR }));
+        let n = 0;
+        return paginate(ctx, chunk(rows, 10).map((part) => ui.card({ icon: '🎙️', title: 'Voice Time Leaderboard', desc: part.map((r) => `${medals[n] || `**${n + 1}.**`} <@${r.user_id}> — **${fmtDuration(r.value * 1000)}**${(n++, '')}`).join('\n'), color: COLOR })));
+      }
+      const rows = activity.leaderboard(ctx.guild.id, 'messages', 50);
+      if (!rows.length) return ctx.reply(ui.card({ icon: '🌷', title: 'Messages Leaderboard', desc: 'No messages recorded yet.', color: COLOR }));
+      let n = 0;
+      return paginate(ctx, chunk(rows, 10).map((part) => ui.card({ icon: '💬', title: 'Messages Leaderboard', desc: part.map((r) => `${medals[n] || `**${n + 1}.**`} <@${r.user_id}> — **${r.value.toLocaleString()}** messages${(n++, '')}`).join('\n'), color: COLOR })));
+    },
+  },
+  {
+    name: 'resetstats',
+    aliases: ['resetcount', 'rstats', 'clearstats', 'resetuser'],
+    description: "Reset a member's invites, message count, or voice time",
+    perms: ['ManageGuild'],
+    options: [
+      {
+        name: 'type', type: 'string', required: true, description: 'What to reset',
+        choices: [['Invites', 'invites'], ['Messages', 'messages'], ['Voice Time', 'voice'], ['All Stats', 'all']],
+      },
+      { name: 'user', type: 'user', description: 'Member to reset (leave empty only if resetting everyone)' },
+      { name: 'everyone', type: 'bool', description: 'Set true to reset the entire server for this stat' },
+    ],
+    async run(ctx) {
+      const type = ctx.str('type');
+      const u = ctx.user('user');
+      const everyone = ctx.bool('everyone');
+      if (!u && !everyone) throw new UserError('Pick a member or everyone', 'Provide a `user`, or set `everyone` to true.');
+      if (everyone) {
+        if (type === 'invites' || type === 'all') db.prepare('DELETE FROM invite_stats WHERE guild_id = ?').run(ctx.guild.id);
+        if (type !== 'invites') activity.resetAll(ctx.guild.id, type);
+        return ctx.reply(ui.ok('Server stats reset', `Cleared **${type}** stats for everyone in ${ctx.guild.name}.`));
+      }
+      if (type === 'invites' || type === 'all') db.prepare('DELETE FROM invite_stats WHERE guild_id = ? AND user_id = ?').run(ctx.guild.id, u.id);
+      if (type !== 'invites') activity.resetUser(ctx.guild.id, u.id, type);
+      return ctx.reply(ui.ok('Member stats reset', `Cleared **${type}** stats for ${u}.`));
+    },
   }],
 };

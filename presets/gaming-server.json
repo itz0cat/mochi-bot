@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "prefix": "!",
+  "prefixes": ["!", "."],
+  "theme": { "preset": "dark-lime" },
+  "welcome": {
+    "on": true,
+    "message": "Player **{username}** dropped into **{server}**! (#{count})"
+  },
+  "events": {
+    "messages": 25,
+    "voiceMinutes": 10
+  },
+  "automod": {
+    "action": "timeout",
+    "timeoutMins": 10,
+    "filters": {
+      "spam": { "on": true, "limit": 5, "window": 5 },
+      "flood": { "on": true, "repeats": 3 },
+      "caps": { "on": true, "pct": 75, "min": 12 },
+      "invite": { "on": true },
+      "massmention": { "on": true, "limit": 5 },
+      "zalgo": { "on": true }
+    }
+  }
+}
