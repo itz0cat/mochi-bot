@@ -35,7 +35,7 @@ module.exports = {
         options: [
           { name: 'prompt', type: 'string', required: true, max: 500, description: 'Describe the server you want to build' },
           { name: 'style', type: 'string', description: 'Channel naming style', choices: [['Clean (emoji┃name)', 'clean'], ['Plain (hyphen-case)', 'plain'], ['Minimal (short)', 'minimal']] },
-          { name: 'mode', type: 'string', description: 'How to handle existing channels', choices: [['Add & reuse existing', 'add'], ['Fresh sections', 'fresh-sections']] },
+          { name: 'mode', type: 'string', description: 'How to handle existing channels', choices: [['Add & reuse existing', 'add'], ['Fresh sections', 'fresh-sections'], ['Overwrite whole server (Owner)', 'overwrite']] },
         ],
         async run(ctx) {
           const prompt = ctx.str('prompt');
@@ -96,7 +96,7 @@ module.exports = {
             name: 'name', type: 'string', required: true, description: 'Template name',
             choices: [['Gaming', 'gaming'], ['Study', 'study'], ['Shop', 'shop'], ['Community', 'community'], ['Support', 'support']],
           },
-          { name: 'mode', type: 'string', description: 'How to handle existing channels', choices: [['Add & reuse existing', 'add'], ['Fresh sections', 'fresh-sections']] },
+          { name: 'mode', type: 'string', description: 'How to handle existing channels', choices: [['Add & reuse existing', 'add'], ['Fresh sections', 'fresh-sections'], ['Overwrite whole server (Owner)', 'overwrite']] },
         ],
         async run(ctx) {
           const layout = loadTemplate(ctx.str('name'));
@@ -116,7 +116,7 @@ module.exports = {
         description: 'Validate and preview a build layout JSON file (no AI)',
         options: [
           { name: 'file', type: 'file', required: true, description: 'Build layout .json file' },
-          { name: 'mode', type: 'string', description: 'How to handle existing channels', choices: [['Add & reuse existing', 'add'], ['Fresh sections', 'fresh-sections']] },
+          { name: 'mode', type: 'string', description: 'How to handle existing channels', choices: [['Add & reuse existing', 'add'], ['Fresh sections', 'fresh-sections'], ['Overwrite whole server (Owner)', 'overwrite']] },
         ],
         async run(ctx) {
           const file = ctx.interaction?.options?.getAttachment?.('file') || ctx.message?.attachments?.first();

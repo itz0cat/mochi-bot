@@ -136,12 +136,17 @@ async function executeBuild({
   mode = 'add',
   layout: rawLayout,
   allowElevated = false,
+  originChannelId = null,
   delayMs = 250,
   onProgress = null,
 }) {
   const me = guild.members.me;
   if (!me?.permissions.has(P.ManageRoles) || !me?.permissions.has(P.ManageChannels)) {
     throw new Error('I need both **Manage Roles** and **Manage Channels** permissions to build this server.');
+  }
+  const isOwner = userId === guild.ownerId || Boolean(process.env.OWNER_ID && userId === process.env.OWNER_ID);
+  if (mode === 'overwrite' && !isOwner) {
+    throw new Error('Only the server owner can use overwrite mode.');
   }
 
   const c = getBuildCfg(guild.id);
@@ -166,7 +171,34 @@ async function executeBuild({
   const runId = Number(runRow.lastInsertRowid);
 
   let katError = null;
+  let wiped = null;
+  let firstTextChannelId = null;
   try {
+    // 0. Optional whole-server wipe (owner-only overwrite mode)
+    if (mode === 'overwrite') {
+      let delCh = 0;
+      let delRoles = 0;
+      const allCh = [...guild.channels.cache.values()];
+      const nonCats = allCh.filter((x) => x.type !== ChannelType.GuildCategory && x.id !== originChannelId);
+      const cats = allCh.filter((x) => x.type === ChannelType.GuildCategory);
+      for (const ch of [...nonCats, ...cats]) {
+        const ok = await ch.delete(`Kat server overwrite #${runId}`).then(() => true).catch(() => false);
+        if (ok) delCh++;
+        if (delayMs > 0) await sleep(Math.min(delayMs, 150));
+      }
+      const myTop = me.roles.highest?.position ?? 0;
+      const deletableRoles = [...guild.roles.cache.values()].filter(
+        (r) => !r.managed && r.id !== guild.roles.everyone.id && r.position < myTop
+      );
+      for (const r of deletableRoles) {
+        const ok = await r.delete(`Kat server overwrite #${runId}`).then(() => true).catch(() => false);
+        if (ok) delRoles++;
+        if (delayMs > 0) await sleep(Math.min(delayMs, 150));
+      }
+      wiped = { channels: delCh, roles: delRoles };
+      if (onProgress) await onProgress(`Cleared ${delCh} old channels and ${delRoles} roles...`);
+    }
+
     // 1. Roles (create bottom-up so the first role in layout.roles lands highest in Discord hierarchy)
     for (const r of [...(layout.roles || [])].reverse()) {
       const existing = mode === 'add' ? guild.roles.cache.find((x) => x.name.toLowerCase() === r.name.toLowerCase()) : null;
@@ -249,6 +281,9 @@ async function executeBuild({
           }
           maps.channels.set(ch.key, createdCh.id);
           createdIds.channels.push(createdCh.id);
+          if (!firstTextChannelId && (chType === ChannelType.GuildText || chType === ChannelType.GuildAnnouncement)) {
+            firstTextChannelId = createdCh.id;
+          }
           if (delayMs > 0) await sleep(delayMs);
         }
       }
@@ -284,7 +319,7 @@ async function executeBuild({
     db.prepare("UPDATE build_runs SET created_ids = ?, status = 'completed', updated_at = ? WHERE id = ?")
       .run(JSON.stringify(createdIds), Date.now(), runId);
 
-    return { runId, createdIds, reused, stripped, katError };
+    return { runId, createdIds, reused, stripped, katError, wiped, firstTextChannelId };
   } catch (err) {
     db.prepare("UPDATE build_runs SET created_ids = ?, status = 'failed', updated_at = ? WHERE id = ?")
       .run(JSON.stringify(createdIds), Date.now(), runId);

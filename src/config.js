@@ -10,9 +10,9 @@ module.exports = {
     avatar: process.env.BOT_AVATAR || '', // Optional image URL to auto-update bot avatar on boot
     bio: process.env.BOT_BIO || `${botEmoji ? `${botEmoji} ` : ''}${botName} — All-in-one Events, Giveaways, Tickets, OAuth2 Verification & Anti-Nuke/AutoMod.\nPrefix: ${defaultPrefix} or /help • Active in {servers} servers.`,
     statuses: [
-      { text: `Under Maintenance • Updates in progress`, type: 'Playing', status: 'dnd' },
+      { text: `${defaultPrefix}help`, type: 'Listening' },
     ],
-    maintenance: true,
+    maintenance: false,
   },
   defaultPrefix,
   owners: (process.env.OWNER_IDS || '').split(',').map((s) => s.trim()).filter(Boolean),

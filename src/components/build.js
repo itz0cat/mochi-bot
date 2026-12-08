@@ -82,11 +82,19 @@ function renderPreview(id, guild) {
   );
 
   const components = [row1];
-  if (stripped.length && guild?.ownerId === p.userId && !p.allowElevated) {
-    components.push(new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId(`build:elevate:${id}`).setLabel('Allow elevated permissions (Owner)').setStyle(ButtonStyle.Danger)
-    ));
+  const extraBtns = [];
+  if (guild?.ownerId === p.userId || (process.env.OWNER_ID && process.env.OWNER_ID === p.userId)) {
+    extraBtns.push(
+      new ButtonBuilder()
+        .setCustomId(`build:mode:${id}`)
+        .setLabel(p.mode === 'overwrite' ? 'Mode: Overwrite Server' : 'Mode: Keep Existing')
+        .setStyle(p.mode === 'overwrite' ? ButtonStyle.Danger : ButtonStyle.Secondary)
+    );
   }
+  if (stripped.length && guild?.ownerId === p.userId && !p.allowElevated) {
+    extraBtns.push(new ButtonBuilder().setCustomId(`build:elevate:${id}`).setLabel('Allow elevated permissions (Owner)').setStyle(ButtonStyle.Danger));
+  }
+  if (extraBtns.length) components.push(new ActionRowBuilder().addComponents(...extraBtns));
 
   return { embeds: [embed], components };
 }
@@ -117,6 +125,13 @@ module.exports = {
       if (action === 'elevate') {
         if (i.guild.ownerId !== i.user.id) throw new UserError('Server owner only', 'Only the server owner can allow elevated permissions.');
         p.allowElevated = true;
+        return i.update(renderPreview(id, i.guild));
+      }
+      if (action === 'mode') {
+        if (i.guild.ownerId !== i.user.id && !(process.env.OWNER_ID && i.user.id === process.env.OWNER_ID)) {
+          throw new UserError('Server owner only', 'Only the server owner can overwrite the whole server.');
+        }
+        p.mode = p.mode === 'overwrite' ? 'add' : 'overwrite';
         return i.update(renderPreview(id, i.guild));
       }
       if (action === 'edit') {
@@ -155,8 +170,12 @@ module.exports = {
         if (!i.memberPermissions?.has(P.Administrator)) {
           throw new UserError('Administrator required', 'Only server administrators can execute a build.');
         }
+        const isOwner = i.user.id === i.guild.ownerId || (process.env.OWNER_ID && i.user.id === process.env.OWNER_ID);
+        if (p.mode === 'overwrite' && !isOwner) {
+          throw new UserError('Server owner only', 'Only the server owner can overwrite the whole server.');
+        }
         previews.delete(id);
-        await i.update({ embeds: [ui.info('Building server...', 'Creating roles and channels sequentially.', { guild: i.guild })], components: [] });
+        await i.update({ embeds: [ui.info('Building server...', p.mode === 'overwrite' ? 'Wiping old channels/roles and building fresh layout...' : 'Creating roles and channels sequentially.', { guild: i.guild })], components: [] });
         const result = await builder.executeBuild({
           client,
           guild: i.guild,
@@ -166,18 +185,28 @@ module.exports = {
           mode: p.mode,
           layout: p.layout,
           allowElevated: p.allowElevated,
+          originChannelId: i.channelId,
           onProgress: async (msg) => {
             await i.editReply({ embeds: [ui.info('Building server...', msg, { guild: i.guild })] }).catch(() => {});
           },
         });
         const summary = [
           `Build **#${result.runId}** completed!`,
+          result.wiped ? `• Removed old: **${result.wiped.channels}** channels/categories, **${result.wiped.roles}** roles` : null,
           `• Created: **${result.createdIds.roles.length}** roles, **${result.createdIds.categories.length}** categories, **${result.createdIds.channels.length}** channels`,
           result.reused.length ? `• Reused existing: ${result.reused.slice(0, 8).join(', ')}` : null,
           result.katError ? `• Kat config warning: ${result.katError}` : null,
           `• Undo anytime with \`/build undo\`.`,
         ].filter(Boolean).join('\n');
-        return i.editReply({ embeds: [ui.ok('Server Build Complete', summary, { guild: i.guild })] });
+        const doneEmbed = ui.ok('Server Build Complete', summary, { guild: i.guild });
+        await i.editReply({ embeds: [doneEmbed] }).catch(() => {});
+        if (p.mode === 'overwrite' && result.firstTextChannelId && result.firstTextChannelId !== i.channelId) {
+          const target = i.guild.channels.cache.get(result.firstTextChannelId);
+          await target?.send({ embeds: [doneEmbed] }).catch(() => {});
+          const oldOrigin = i.guild.channels.cache.get(i.channelId);
+          if (oldOrigin) await oldOrigin.delete(`Kat server overwrite #${result.runId}`).catch(() => {});
+        }
+        return;
       }
     } catch (err) {
       if (err instanceof UserError) return respond(i, ui.err(err.title, err.desc, err.hint, { guild: i.guild }));
