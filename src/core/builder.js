@@ -207,8 +207,12 @@ async function executeBuild({
         if (delayMs > 0) await sleep(delayMs);
       }
 
+      const hasCommunity = Boolean(guild.features?.includes('COMMUNITY') || guild.features?.includes('NEWS'));
       for (const ch of cat.channels || []) {
-        const chType = CHANNEL_TYPE_MAP[ch.type || 'text'] ?? ChannelType.GuildText;
+        let chType = CHANNEL_TYPE_MAP[ch.type || 'text'] ?? ChannelType.GuildText;
+        if (chType === ChannelType.GuildAnnouncement && !hasCommunity) {
+          chType = ChannelType.GuildText;
+        }
         const existingCh = mode === 'add'
           ? guild.channels.cache.find((x) => x.parentId === catObj.id && x.type === chType && x.name.toLowerCase() === ch.name.toLowerCase())
           : null;
@@ -230,7 +234,18 @@ async function executeBuild({
           if (ch.slowmode != null) chPayload.rateLimitPerUser = Math.min(21600, Math.max(0, Number(ch.slowmode) || 0));
           if (ch.userLimit != null && chType === ChannelType.GuildVoice) chPayload.userLimit = Math.min(99, Math.max(0, Number(ch.userLimit) || 0));
 
-          const createdCh = await guild.channels.create(chPayload);
+          let createdCh;
+          try {
+            createdCh = await guild.channels.create(chPayload);
+          } catch (chErr) {
+            if (chPayload.type !== ChannelType.GuildText && String(chErr?.message || '').includes('BASE_TYPE_CHOICES')) {
+              const fallbackPayload = { ...chPayload, type: ChannelType.GuildText };
+              delete fallbackPayload.userLimit;
+              createdCh = await guild.channels.create(fallbackPayload);
+            } else {
+              throw chErr;
+            }
+          }
           maps.channels.set(ch.key, createdCh.id);
           createdIds.channels.push(createdCh.id);
           if (delayMs > 0) await sleep(delayMs);
