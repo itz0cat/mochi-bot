@@ -128,7 +128,8 @@ module.exports = {
         return i.showModal(modal);
       }
       if (action === 'regen' || action === 'edit_m') {
-        const rl = builder.checkRateLimit(i.guild.id, i.user.id, true);
+        const isOwner = i.user.id === i.guild.ownerId || (process.env.OWNER_ID && i.user.id === process.env.OWNER_ID);
+        const rl = builder.checkRateLimit(i.guild.id, i.user.id, true, { isOwner });
         if (rl) throw new UserError('Rate limited', rl);
         await i.deferUpdate();
         const extra = action === 'edit_m' ? i.fields.getTextInputValue('extra').trim() : 'Regenerate with a fresh structure.';

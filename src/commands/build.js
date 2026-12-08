@@ -43,7 +43,8 @@ module.exports = {
           const style = ctx.str('style') || cfg.defaultStyle || 'clean';
           const mode = ctx.str('mode') || 'add';
 
-          const rl = builder.checkRateLimit(ctx.guild.id, ctx.author.id, true);
+          const isOwner = ctx.author.id === ctx.guild.ownerId || (process.env.OWNER_ID && ctx.author.id === process.env.OWNER_ID);
+          const rl = builder.checkRateLimit(ctx.guild.id, ctx.author.id, true, { isOwner });
           if (rl) throw new UserError('Rate limited', rl);
 
           await ctx.defer({ ephemeral: true });

@@ -81,11 +81,12 @@ function getBuildCfg(guildId) {
   return kv.obj(guildId, 'build', defaults);
 }
 
-function checkRateLimit(guildId, userId, isAi = true) {
+function checkRateLimit(guildId, userId, isAi = true, { isOwner = false } = {}) {
+  const ownerBypass = isOwner || Boolean(process.env.OWNER_ID && userId === process.env.OWNER_ID);
   const c = getBuildCfg(guildId);
-  if (!c.enabled) return 'AI server builder is disabled in this server.';
+  if (!c.enabled && !ownerBypass) return 'AI server builder is disabled in this server.';
 
-  if (isAi) {
+  if (isAi && !ownerBypass) {
     if (activeAiCalls >= 3) return 'Too many AI builds are running globally right now. Please try again in a few seconds.';
     const uKey = `${guildId}:${userId}`;
     const lastU = userCooldowns.get(uKey) || 0;
@@ -166,8 +167,8 @@ async function executeBuild({
 
   let katError = null;
   try {
-    // 1. Roles
-    for (const r of layout.roles || []) {
+    // 1. Roles (create bottom-up so the first role in layout.roles lands highest in Discord hierarchy)
+    for (const r of [...(layout.roles || [])].reverse()) {
       const existing = mode === 'add' ? guild.roles.cache.find((x) => x.name.toLowerCase() === r.name.toLowerCase()) : null;
       if (existing) {
         maps.roles.set(r.key, existing.id);
