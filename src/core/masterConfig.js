@@ -16,7 +16,7 @@ const SECTIONS = [
   'prefix', 'prefixes', 'timezone', 'dateFormat', 'footerText', 'theme', 'staff',
   'welcome', 'ticket', 'events', 'verification', 'automod', 'invites', 'moderation',
   'subverify', 'logs', 'modlog', 'stickyRoles', 'stickies', 'autoresponders',
-  'customcmds', 'hlblocks', 'disabled', 'commandSettings',
+  'customcmds', 'hlblocks', 'disabled', 'commandSettings', 'build',
 ];
 
 function exportConfig(guildId) {
@@ -46,6 +46,7 @@ function exportConfig(guildId) {
     hlblocks: kv.get(guildId, 'hlblocks', {}),
     disabled: kv.get(guildId, 'disabled', []),
     commandSettings: kv.get(guildId, 'commandSettings', {}),
+    build: kv.get(guildId, 'build', { enabled: true, cooldownMinutes: 5, dailyCap: 10, defaultStyle: 'clean', maxRoles: 25, maxCategories: 8, maxChannels: 40, allowElevatedPermissions: false }),
   };
 }
 
@@ -150,6 +151,7 @@ function importConfig(guildId, raw, { actorId = null, guildOwnerId = null, mode 
   if (data.hlblocks) { kv.set(guildId, 'hlblocks', applySection(current.hlblocks, data.hlblocks)); applied.push('hlblocks'); }
   if (Array.isArray(data.disabled)) { kv.set(guildId, 'disabled', data.disabled); applied.push('disabled'); }
   if (data.commandSettings) { kv.set(guildId, 'commandSettings', applySection(current.commandSettings, data.commandSettings)); applied.push('commandSettings'); }
+  if (data.build) { kv.set(guildId, 'build', applySection(current.build, data.build)); applied.push('build'); }
 
   if (!applied.length && !notes.length) {
     throw new UserError('Nothing to apply', 'The JSON file did not contain any recognized Kat configuration sections.');
@@ -169,7 +171,7 @@ function resetSection(guildId, section) {
     staff: 'staff', welcome: 'welcome', ticket: 'ticket', events: 'giveaway', verification: 'verification',
     automod: 'automod', invites: 'invites', moderation: 'moderation', subverify: 'subverify', logs: 'logs',
     modlog: 'modlog', stickyRoles: 'sticky', stickies: 'stickies', autoresponders: 'autoresponders',
-    customcmds: 'customcmds', hlblocks: 'hlblocks', disabled: 'disabled', commandSettings: 'commandSettings',
+    customcmds: 'customcmds', hlblocks: 'hlblocks', disabled: 'disabled', commandSettings: 'commandSettings', build: 'build',
   };
   if (section === 'all') {
     for (const k of Object.values(map)) kv.del(guildId, k);

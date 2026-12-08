@@ -217,6 +217,18 @@ The Master Configuration system lets you export, validate, diff, import, backup,
 | `logs.events` | `object` | `{}` | object | Per-event boolean toggles (messageDelete, memberJoin, ban, etc.). (core/logger) | `{"messageDelete":true}` |
 | `logs.ignore` | `array` | `[]` | array | Channel IDs ignored by logging. (core/logger) | `[]` |
 
+### `build`
+| Key | Type | Default | Allowed values | What it does | Example |
+|---|---|---|---|---|---|
+| `build.enabled` | `bool` | `true` | `true` / `false` | Enable /build AI server builder. (/build) | `true` |
+| `build.cooldownMinutes` | `int` | `5` | 0 .. 1440 | Cooldown between AI builds per server in minutes. (/build prompt) | `5` |
+| `build.dailyCap` | `int` | `10` | 1 .. 100 | Maximum AI builds per server per 24 hours. (/build prompt) | `10` |
+| `build.defaultStyle` | `enum` | `"clean"` | clean, plain, minimal | Default channel naming style. (/build prompt) | `"clean"` |
+| `build.maxRoles` | `int` | `25` | 1 .. 25 | Maximum roles allowed per build. (builder.executeBuild) | `25` |
+| `build.maxCategories` | `int` | `8` | 1 .. 8 | Maximum categories allowed per build. (builder.executeBuild) | `8` |
+| `build.maxChannels` | `int` | `40` | 1 .. 40 | Maximum channels allowed per build. (builder.executeBuild) | `40` |
+| `build.allowElevatedPermissions` | `bool` | `false` | `true` / `false` | Allow server owner to confirm elevated role permissions during /build. (builder.executeBuild) | `false` |
+
 ## Common Mistakes
 - Leaving placeholder text like `"ROLE_ID_OR_NULL"` instead of `null` or a real 17–19 digit Discord ID.
 - Putting more than 5 items in `ticket.formQuestions` (Discord modals allow max 5 inputs).

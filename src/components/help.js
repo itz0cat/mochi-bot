@@ -12,7 +12,7 @@ const { categories, commands, aliases, hint } = require('../core/registry');
 const { respond, UserError } = require('../core/context');
 const { can } = require('../core/perms');
 const { truncate, chunk } = require('../core/util');
-const { kv } = require('../core/db');
+const { kv, db } = require('../core/db');
 const { defaultPrefix } = require('../config');
 const theme = require('../core/theme');
 const ui = require('../core/ui');
@@ -80,16 +80,16 @@ function navComponents(sid, s, member) {
   const staff = isStaff(member);
   const btns = [];
   if (staff) {
-    btns.push(new ButtonBuilder().setCustomId(`help:started:${sid}`).setLabel('Get started').setEmoji('🚀').setStyle(ButtonStyle.Success));
+    btns.push(new ButtonBuilder().setCustomId(`help:started:${sid}`).setLabel('Get started').setStyle(ButtonStyle.Success));
   }
-  btns.push(new ButtonBuilder().setCustomId(`help:cat:moderation:${sid}`).setLabel('Moderation').setEmoji('🔨').setStyle(ButtonStyle.Secondary));
-  btns.push(new ButtonBuilder().setCustomId(`help:cat:ticket:${sid}`).setLabel('Tickets').setEmoji('🎫').setStyle(ButtonStyle.Secondary));
-  btns.push(new ButtonBuilder().setCustomId(`help:all:${sid}`).setLabel('Browse all').setEmoji('📚').setStyle(ButtonStyle.Primary));
-  btns.push(new ButtonBuilder().setCustomId(`help:search:${sid}`).setLabel('Search').setEmoji('🔎').setStyle(ButtonStyle.Secondary));
+  btns.push(new ButtonBuilder().setCustomId(`help:cat:moderation:${sid}`).setLabel('Moderation').setStyle(ButtonStyle.Secondary));
+  btns.push(new ButtonBuilder().setCustomId(`help:cat:ticket:${sid}`).setLabel('Tickets').setStyle(ButtonStyle.Secondary));
+  btns.push(new ButtonBuilder().setCustomId(`help:all:${sid}`).setLabel('Browse all').setStyle(ButtonStyle.Primary));
+  btns.push(new ButtonBuilder().setCustomId(`help:search:${sid}`).setLabel('Search').setStyle(ButtonStyle.Secondary));
 
   const cats = [...categories.values()].filter((c) => visibleEntries(member, c.key, s.showAll).length > 0);
   const options = [
-    { label: 'Home', value: 'overview', emoji: '🏠', description: 'Main help menu', default: s.catKey === 'overview' },
+    { label: 'Home', value: 'overview', description: 'Main help menu', default: s.catKey === 'overview' },
     ...cats.map((c) => ({
       label: c.label,
       value: c.key,
@@ -148,15 +148,13 @@ function navComponents(sid, s, member) {
 function renderHome(client, sid, s, member) {
   const t = theme.get(s.guildId);
   const embed = ui.card({
-    icon: '',
     title: `${client.user.username} Help`,
     desc: [
-      `Use slash commands (\`/help\`) or prefix (\`${s.prefix}help\`).`,
-      `Run \`/help command:<name>\` for examples and permissions.`,
-      `Only commands you can run are shown${isStaff(member) ? ' (toggle **Show all** inside categories).' : '.'}`,
+      `Use \`/help\` or \`${s.prefix}help\`. Run \`/help command:<name>\` for details.`,
+      `Only commands you can run are shown${isStaff(member) ? ' (toggle **Show all** inside any category).' : '.'}`,
     ].join('\n'),
     color: t.primary,
-    footer: 'Menu expires after 15 minutes',
+    footer: 'Pick a category below or search by keyword',
   });
   return { embeds: [embed], components: navComponents(sid, s, member) };
 }
@@ -213,7 +211,12 @@ function renderChecklist(guild, sid, s, member) {
   const themeCfg = kv.get(gid, 'theme', null);
 
   const hasFilters = Object.values(automodCfg?.filters || {}).some((f) => f?.on);
+  let hasBuild = false;
+  try {
+    hasBuild = Boolean(db.prepare("SELECT 1 FROM build_runs WHERE guild_id = ? AND status = 'applied' LIMIT 1").get(gid));
+  } catch {}
   const items = [
+    { done: hasBuild, label: 'AI server build', fix: '/build prompt' },
     { done: Boolean(ticketCfg?.panelChannel && ticketCfg?.staffRole), label: 'Ticket panel', fix: '/ticket wizard' },
     { done: Boolean(logsCfg?.channel || Object.keys(logsCfg?.routes || {}).length), label: 'Log channel', fix: '/log setup' },
     { done: Boolean(hasFilters || automodCfg?.antinuke?.on), label: 'AutoMod & Anti-Nuke', fix: '/automod wizard' },
@@ -223,10 +226,9 @@ function renderChecklist(guild, sid, s, member) {
   ];
 
   const doneCount = items.filter((x) => x.done).length;
-  const desc = items.map((x) => `${x.done ? '✅' : '⬜'} **${x.label}** — \`${x.fix}\``).join('\n');
+  const desc = items.map((x) => `${x.done ? '[x]' : '[ ]'} **${x.label}** — \`${x.fix}\``).join('\n');
 
   const embed = ui.card({
-    icon: '🚀',
     title: `Get Started (${doneCount}/${items.length} ready)`,
     desc,
     color: theme.get(gid).soft,

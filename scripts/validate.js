@@ -75,6 +75,19 @@ function checkDocsAndPresets() {
       }
     }
   }
+  const { validateBuildLayout } = require('../src/core/ai/buildSchema');
+  const buildsDir = path.join(presetsDir, 'builds');
+  if (fs.existsSync(buildsDir)) {
+    for (const f of fs.readdirSync(buildsDir).filter((x) => x.endsWith('.json'))) {
+      try {
+        const data = JSON.parse(fs.readFileSync(path.join(buildsDir, f), 'utf8'));
+        const res = validateBuildLayout(data);
+        for (const e of res.errors) problems.push(`presets/builds/${f}: ${e}`);
+      } catch (err) {
+        problems.push(`presets/builds/${f}: invalid JSON (${err.message})`);
+      }
+    }
+  }
   return problems;
 }
 

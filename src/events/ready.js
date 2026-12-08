@@ -33,6 +33,13 @@ module.exports = {
     }
 
     const updatePresence = () => {
+      if (brand.maintenance) {
+        client.user.setPresence({
+          status: 'dnd',
+          activities: [{ name: 'Under Maintenance', type: ActivityType.Playing }],
+        });
+        return;
+      }
       const states = brand.statuses?.length ? brand.statuses : [{ text: `${defaultPrefix}help • {servers} servers`, type: 'Listening' }];
       const pick = states[Math.floor(Date.now() / 20_000) % states.length];
       client.user.setActivity(fill(pick.text), { type: TYPE_MAP[pick.type] ?? ActivityType.Listening });

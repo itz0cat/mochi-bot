@@ -166,6 +166,16 @@ const SCHEMA = [
   { path: 'hlblocks', type: 'object', default: {}, description: 'Highlight-blocked channels keyed by user ID.', example: {}, usedBy: 'messageCreate' },
   { path: 'disabled', type: 'array', itemType: 'string', default: [], description: 'Disabled command names.', example: [], usedBy: 'core/dispatch' },
   { path: 'commandSettings', type: 'object', default: {}, description: 'Per-command overrides { enabled, allowedRoles, deniedRoles, cooldown, ephemeral }.', example: {}, usedBy: 'core/dispatch' },
+
+  // AI Server Builder (/build)
+  { path: 'build.enabled', type: 'bool', default: true, description: 'Enable /build AI server builder.', example: true, usedBy: '/build' },
+  { path: 'build.cooldownMinutes', type: 'int', default: 5, min: 0, max: 1440, description: 'Cooldown between AI builds per server in minutes.', example: 5, usedBy: '/build prompt' },
+  { path: 'build.dailyCap', type: 'int', default: 10, min: 1, max: 100, description: 'Maximum AI builds per server per 24 hours.', example: 10, usedBy: '/build prompt' },
+  { path: 'build.defaultStyle', type: 'enum', enum: ['clean', 'plain', 'minimal'], default: 'clean', description: 'Default channel naming style.', example: 'clean', usedBy: '/build prompt' },
+  { path: 'build.maxRoles', type: 'int', default: 25, min: 1, max: 25, description: 'Maximum roles allowed per build.', example: 25, usedBy: 'builder.executeBuild' },
+  { path: 'build.maxCategories', type: 'int', default: 8, min: 1, max: 8, description: 'Maximum categories allowed per build.', example: 8, usedBy: 'builder.executeBuild' },
+  { path: 'build.maxChannels', type: 'int', default: 40, min: 1, max: 40, description: 'Maximum channels allowed per build.', example: 40, usedBy: 'builder.executeBuild' },
+  { path: 'build.allowElevatedPermissions', type: 'bool', default: false, description: 'Allow server owner to confirm elevated role permissions during /build.', example: false, usedBy: 'builder.executeBuild' },
 ];
 
 function getAtPath(obj, pathStr) {

@@ -27,50 +27,49 @@ const FILTER_META = [
 
 function render(guild) {
   const c = A.cfg(guild.id);
-  const dot = (on) => (on ? '🟢' : '⚪');
-  const filterList = FILTER_META.map((f) => `${dot(c.filters[f.key]?.on)} **${f.label}**`).join('\n');
+  const active = FILTER_META.filter((f) => c.filters[f.key]?.on).map((f) => f.label);
+  const inactive = FILTER_META.filter((f) => !c.filters[f.key]?.on).map((f) => f.label);
 
   const embed = ui.card({
-    icon: '🛡️',
-    title: 'AutoMod Setup Wizard',
-    desc: `${filterList}`,
+    title: 'AutoMod Setup',
+    desc: 'Pick a preset or toggle individual filters below.',
     color: theme.get(guild.id).error,
     fields: [
-      { name: '⚖️ Punishment', value: `\`${c.action === 'timeout' ? `timeout ${c.timeoutMins}m` : c.action}\``, inline: true },
-      { name: '🚨 Raid Mode', value: c.raidmode ? '🔴 `ON`' : '🟢 `OFF`', inline: true },
-      { name: '🛡️ Anti-Nuke', value: c.antinuke.on ? '🟢 `ON`' : '⚪ `OFF`', inline: true },
+      { name: 'Active Filters', value: active.length ? active.join(', ') : 'None', inline: false },
+      { name: 'Disabled Filters', value: inactive.length ? inactive.join(', ') : 'None', inline: false },
+      { name: 'Punishment', value: `\`${c.action === 'timeout' ? `timeout ${c.timeoutMins}m` : c.action}\``, inline: true },
+      { name: 'Raid Mode', value: c.raidmode ? 'On' : 'Off', inline: true },
+      { name: 'Anti-Nuke', value: c.antinuke.on ? 'On' : 'Off', inline: true },
     ],
-    hint: 'Pick a preset or toggle individual filters with the dropdowns below.',
   });
 
   const filterMenu = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder()
       .setCustomId('amwizard:toggle')
-      .setPlaceholder('Toggle an AutoMod Filter ON/OFF')
+      .setPlaceholder('Toggle a filter on/off')
       .addOptions(FILTER_META.map((f) => ({
         label: `${c.filters[f.key]?.on ? 'Disable' : 'Enable'} ${f.label}`,
         value: f.key,
         description: f.desc,
-        emoji: c.filters[f.key]?.on ? '🟢' : '⚪',
       })))
   );
 
   const presetMenu = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder()
       .setCustomId('amwizard:preset')
-      .setPlaceholder('Apply a Protection Preset')
+      .setPlaceholder('Apply a preset')
       .addOptions([
-        { label: 'Light Protection', value: 'light', emoji: '🌿', description: 'Spam, Mass Mention, Ghost Ping (Delete)' },
-        { label: 'Standard Protection', value: 'standard', emoji: '🛡️', description: 'Spam, Flood, Caps, Invites, Mentions, Zalgo, Raid (Timeout 10m)' },
-        { label: 'Strict Lockdown', value: 'strict', emoji: '🔒', description: 'All filters ON including Links & Alt Accounts (Timeout 30m)' },
-        { label: 'Turn All Filters Off', value: 'off', emoji: '⚪', description: 'Disable every AutoMod filter' },
+        { label: 'Light Protection', value: 'light', description: 'Spam, Mass Mention, Ghost Ping (Delete)' },
+        { label: 'Standard Protection', value: 'standard', description: 'Spam, Flood, Caps, Invites, Mentions, Zalgo, Raid (Timeout 10m)' },
+        { label: 'Strict Lockdown', value: 'strict', description: 'All filters on including Links & Alt Accounts (Timeout 30m)' },
+        { label: 'Turn All Filters Off', value: 'off', description: 'Disable every AutoMod filter' },
       ])
   );
 
   const btnRow = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId('amwizard:action').setLabel(`Punishment: ${c.action}`).setEmoji('⚖️').setStyle(ButtonStyle.Primary),
-    new ButtonBuilder().setCustomId('amwizard:raid').setLabel(c.raidmode ? 'Raid Mode: ON' : 'Raid Mode: OFF').setEmoji('🚨').setStyle(c.raidmode ? ButtonStyle.Danger : ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId('amwizard:to_an').setLabel('Anti-Nuke Wizard').setEmoji('🛡️').setStyle(ButtonStyle.Success)
+    new ButtonBuilder().setCustomId('amwizard:action').setLabel(`Punishment: ${c.action}`).setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId('amwizard:raid').setLabel(c.raidmode ? 'Raid Mode: On' : 'Raid Mode: Off').setStyle(c.raidmode ? ButtonStyle.Danger : ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('amwizard:to_an').setLabel('Anti-Nuke Setup').setStyle(ButtonStyle.Secondary)
   );
 
   return { embeds: [embed], components: [filterMenu, presetMenu, btnRow] };

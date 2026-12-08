@@ -6,32 +6,31 @@ const ui = require('../core/ui');
 
 function render(guild) {
   const embed = ui.card({
-    icon: '🪄',
-    title: `${brand.name} Setup Wizard Hub`,
-    desc: 'Pick any module below to launch its interactive setup wizard right here.',
+    title: `${brand.name} Setup`,
+    desc: 'Pick a module below to open its setup menu.',
     color: theme.get(guild?.id).primary,
     fields: [
-      { name: '🎉 Events & Giveaways', value: 'Create giveaways/drops with custom embeds & reqs', inline: true },
-      { name: '🎫 Ticket System', value: 'Custom panel embed, roles, forms & categories', inline: true },
-      { name: '🛡️ OAuth2 Verification', value: 'Custom embed + Discord OAuth2 role access', inline: true },
-      { name: '📺 YouTube SubVerify', value: 'Screenshot OCR verification + sticky guide', inline: true },
-      { name: '🚨 Anti-Nuke', value: 'Protect against rogue admins & bot raids', inline: true },
-      { name: '🛡️ AutoMod', value: 'Spam, flood, caps, links & raid presets', inline: true },
+      { name: 'Giveaways', value: 'Timed giveaways or instant drops', inline: true },
+      { name: 'Tickets', value: 'Support panels, forms, and categories', inline: true },
+      { name: 'Verification', value: 'OAuth2 verification and role access', inline: true },
+      { name: 'SubVerify', value: 'Screenshot subscription checks', inline: true },
+      { name: 'Anti-Nuke', value: 'Admin action limits and panic mode', inline: true },
+      { name: 'AutoMod', value: 'Spam, invite, and raid protection', inline: true },
     ],
-    hint: 'You can also open each wizard directly with /giveaway wizard, /ticket wizard, /verification, /antinuke, /automod wizard, or .subverify.',
+    hint: 'Need a full server layout built from scratch? Run /build.',
   });
 
   const menu = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder()
       .setCustomId('whub:pick')
-      .setPlaceholder('Choose a Setup Wizard to launch...')
+      .setPlaceholder('Choose a module to configure...')
       .addOptions([
-        { label: 'Events & Giveaway Wizard', value: 'gwizard', emoji: '🎉', description: 'Start a giveaway or drop with custom embed & reqs' },
-        { label: 'Ticket Setup Wizard', value: 'twizard', emoji: '🎫', description: 'Configure ticket roles, channels & custom panel embed' },
-        { label: 'OAuth2 Verification Wizard', value: 'vwizard', emoji: '🛡️', description: 'Setup OAuth2 verify button, scopes & access mode' },
-        { label: 'YouTube SubVerify Wizard', value: 'subverify', emoji: '📺', description: 'Setup screenshot subscription verification' },
-        { label: 'Anti-Nuke Wizard', value: 'anwizard', emoji: '🚨', description: 'Configure anti-nuke thresholds, quarantine & whitelist' },
-        { label: 'AutoMod Wizard', value: 'amwizard', emoji: '🛡️', description: 'Configure spam, invite, raid filters & presets' },
+        { label: 'Giveaways', value: 'gwizard', description: 'Start a giveaway or drop' },
+        { label: 'Ticket System', value: 'twizard', description: 'Step-by-step ticket panel setup' },
+        { label: 'OAuth2 Verification', value: 'vwizard', description: 'Configure verify button and role access' },
+        { label: 'YouTube SubVerify', value: 'subverify', description: 'Configure screenshot subscription checks' },
+        { label: 'Anti-Nuke', value: 'anwizard', description: 'Thresholds, quarantine, and whitelist' },
+        { label: 'AutoMod', value: 'amwizard', description: 'Spam, invite, and raid filters' },
       ])
   );
 

@@ -92,6 +92,19 @@ CREATE TABLE IF NOT EXISTS verified_users (
   expires_at INTEGER, verified_at INTEGER NOT NULL,
   PRIMARY KEY (guild_id, user_id)
 );
+CREATE TABLE IF NOT EXISTS build_runs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  guild_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  prompt TEXT,
+  style TEXT,
+  layout_json TEXT,
+  created_ids TEXT,
+  status TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_build_runs_guild ON build_runs (guild_id, id DESC);
 `);
 
 try { db.exec('ALTER TABLE giveaways ADD COLUMN embed_cfg TEXT'); } catch {}

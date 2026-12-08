@@ -20,40 +20,38 @@ const ui = require('../core/ui');
 function render(guild) {
   const c = V.cfg(guild.id);
   const embed = ui.card({
-    icon: '🛡️',
-    title: 'OAuth2 Verification Setup Wizard',
-    desc: 'Set up your customizable verification embed. When members click Verify, they authorize via Discord OAuth2 (`identify`, `email`, `guilds.join`) and automatically receive server access.',
+    title: 'OAuth2 Verification Setup',
+    desc: 'Members authorize via Discord OAuth2 (`identify`, `email`, `guilds.join`) to receive server access.',
     color: theme.get(guild.id).soft,
     fields: [
-      { name: '📢 Verification Channel', value: c.channelId ? `<#${c.channelId}>` : '*Not set*', inline: true },
-      { name: '🎖️ Verified Role', value: c.roleId ? `<@&${c.roleId}>` : '*Auto / Default*', inline: true },
-      { name: '⚡ Access Mode', value: c.mode === 'role' ? '`Give Role`' : '`Default Access`', inline: true },
-      { name: '📜 Log Channel', value: c.logChannelId ? `<#${c.logChannelId}>` : '*Not set*', inline: true },
-      { name: '🎨 Custom Embed', value: c.embed ? '`✅ Customized`' : '`Default`', inline: true },
-      { name: '🔘 Button', value: `${c.buttonEmoji || ''} \`${c.buttonLabel || 'Verify Account'}\``.trim(), inline: true },
-      { name: '🔗 OAuth2 Redirect URI (add in Discord Dev Portal)', value: `\`${V.getRedirectUri()}\``, inline: false },
+      { name: 'Verification Channel', value: c.channelId ? `<#${c.channelId}>` : 'Not set', inline: true },
+      { name: 'Verified Role', value: c.roleId ? `<@&${c.roleId}>` : 'Auto / Default', inline: true },
+      { name: 'Access Mode', value: c.mode === 'role' ? 'Give Role' : 'Default Access', inline: true },
+      { name: 'Log Channel', value: c.logChannelId ? `<#${c.logChannelId}>` : 'Not set', inline: true },
+      { name: 'Custom Embed', value: c.embed ? 'Customized' : 'Default', inline: true },
+      { name: 'Button', value: `\`${c.buttonLabel || 'Verify Account'}\``, inline: true },
+      { name: 'OAuth2 Redirect URI', value: `\`${V.getRedirectUri()}\``, inline: false },
     ],
-    hint: 'Use the menus & buttons below to configure, preview, or send your verification panel.',
   });
 
   const chRow = new ActionRowBuilder().addComponents(
     new ChannelSelectMenuBuilder().setCustomId('vwizard:channel').setPlaceholder('Select Verification Channel').setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
   );
   const roleRow = new ActionRowBuilder().addComponents(
-    new RoleSelectMenuBuilder().setCustomId('vwizard:role').setPlaceholder('Select Verified Role to Give')
+    new RoleSelectMenuBuilder().setCustomId('vwizard:role').setPlaceholder('Select Verified Role')
   );
   const logRow = new ActionRowBuilder().addComponents(
     new ChannelSelectMenuBuilder().setCustomId('vwizard:log').setPlaceholder('Optional: Select Verification Log Channel').setChannelTypes(ChannelType.GuildText)
   );
   const btnRow1 = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId('vwizard:embed').setLabel('Customize Embed').setEmoji('🎨').setStyle(ButtonStyle.Primary),
-    new ButtonBuilder().setCustomId('vwizard:json').setLabel('Paste JSON').setEmoji('📄').setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId('vwizard:button').setLabel('Edit Button').setEmoji('🔘').setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId('vwizard:mode').setLabel(c.mode === 'role' ? 'Mode: Give Role' : 'Mode: Default').setEmoji('⚡').setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId('vwizard:embed').setLabel('Edit Embed').setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId('vwizard:json').setLabel('Paste JSON').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('vwizard:button').setLabel('Edit Button').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('vwizard:mode').setLabel(c.mode === 'role' ? 'Mode: Give Role' : 'Mode: Default').setStyle(ButtonStyle.Secondary)
   );
   const btnRow2 = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId('vwizard:send').setLabel('Send Panel').setEmoji('🚀').setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId('vwizard:preview').setLabel('Preview').setEmoji('👁️').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('vwizard:send').setLabel('Send Panel').setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId('vwizard:preview').setLabel('Preview').setStyle(ButtonStyle.Secondary),
     new ButtonBuilder().setCustomId('vwizard:reset').setLabel('Reset Embed').setStyle(ButtonStyle.Danger)
   );
 

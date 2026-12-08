@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "roles": [
+    { "key": "helper", "name": "Study Helper", "color": "#A8E6CF", "hoist": true, "mentionable": false, "permissions": ["ViewChannel", "SendMessages", "ManageMessages"] }
+  ],
+  "categories": [
+    {
+      "key": "info", "name": "Notice Board",
+      "overwrites": [{ "target": "@everyone", "allow": ["ViewChannel"], "deny": ["SendMessages"] }],
+      "channels": [
+        { "key": "rules", "name": "rules", "type": "text" },
+        { "key": "welcome", "name": "welcome", "type": "text" }
+      ]
+    },
+    {
+      "key": "study", "name": "Study Rooms",
+      "channels": [
+        { "key": "lounge", "name": "study-lounge", "type": "text" },
+        { "key": "homework", "name": "homework-help", "type": "forum" },
+        { "key": "resources", "name": "resources", "type": "text" },
+        { "key": "quiet_vc", "name": "Quiet Study", "type": "voice" }
+      ]
+    },
+    {
+      "key": "staff", "name": "Staff",
+      "overwrites": [
+        { "target": "@everyone", "deny": ["ViewChannel"] },
+        { "target": "role:helper", "allow": ["ViewChannel", "SendMessages"] }
+      ],
+      "channels": [
+        { "key": "mod_logs", "name": "mod-logs", "type": "text" }
+      ]
+    }
+  ],
+  "messages": [
+    { "channel": "rules", "embed": { "title": "Study Guidelines", "description": "Stay focused, help others learn, and keep channels on-topic.", "color": "#A8E6CF" } }
+  ],
+  "kat": {
+    "welcome": { "on": true, "channel": "{channel:welcome}" },
+    "modlog": "{channel:mod_logs}"
+  }
+}

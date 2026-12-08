@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "roles": [
+    { "key": "mod", "name": "Moderator", "color": "#1FB5A0", "hoist": true, "mentionable": false, "permissions": ["ViewChannel", "SendMessages", "ManageMessages", "KickMembers", "ModerateMembers"] },
+    { "key": "vip", "name": "VIP", "color": "#F2C14E", "hoist": true, "mentionable": false, "permissions": ["ViewChannel", "SendMessages"] }
+  ],
+  "categories": [
+    {
+      "key": "info", "name": "Information",
+      "overwrites": [{ "target": "@everyone", "allow": ["ViewChannel"], "deny": ["SendMessages"] }],
+      "channels": [
+        { "key": "rules", "name": "rules", "type": "text", "topic": "Server rules" },
+        { "key": "announcements", "name": "announcements", "type": "announcement" },
+        { "key": "welcome", "name": "welcome", "type": "text" }
+      ]
+    },
+    {
+      "key": "gaming", "name": "Gaming Lounge",
+      "channels": [
+        { "key": "general", "name": "general-chat", "type": "text" },
+        { "key": "lfg", "name": "looking-for-group", "type": "text" },
+        { "key": "clips", "name": "clips-and-highlights", "type": "text" },
+        { "key": "voice_1", "name": "Squad Voice 1", "type": "voice", "userLimit": 5 },
+        { "key": "voice_2", "name": "Squad Voice 2", "type": "voice", "userLimit": 5 }
+      ]
+    },
+    {
+      "key": "staff", "name": "Staff Area",
+      "overwrites": [
+        { "target": "@everyone", "deny": ["ViewChannel"] },
+        { "target": "role:mod", "allow": ["ViewChannel", "SendMessages"] }
+      ],
+      "channels": [
+        { "key": "staff_chat", "name": "staff-chat", "type": "text" },
+        { "key": "mod_logs", "name": "mod-logs", "type": "text" }
+      ]
+    }
+  ],
+  "messages": [
+    { "channel": "rules", "embed": { "title": "Server Rules", "description": "1. Be respectful.\n2. No spam or self-promo.\n3. Follow Discord TOS.", "color": "#1FB5A0" } }
+  ],
+  "kat": {
+    "welcome": { "on": true, "channel": "{channel:welcome}" },
+    "modlog": "{channel:mod_logs}",
+    "automod": { "action": "timeout", "timeoutMins": 10, "filters": { "spam": { "on": true, "limit": 5, "window": 5 }, "invite": { "on": true } } }
+  }
+}

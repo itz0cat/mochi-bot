@@ -765,6 +765,58 @@
     "commandSettings": {
       "type": "object",
       "description": "Per-command overrides { enabled, allowedRoles, deniedRoles, cooldown, ephemeral }."
+    },
+    "build": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Enable /build AI server builder."
+        },
+        "cooldownMinutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440,
+          "description": "Cooldown between AI builds per server in minutes."
+        },
+        "dailyCap": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Maximum AI builds per server per 24 hours."
+        },
+        "defaultStyle": {
+          "type": "string",
+          "enum": [
+            "clean",
+            "plain",
+            "minimal"
+          ],
+          "description": "Default channel naming style."
+        },
+        "maxRoles": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 25,
+          "description": "Maximum roles allowed per build."
+        },
+        "maxCategories": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "description": "Maximum categories allowed per build."
+        },
+        "maxChannels": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40,
+          "description": "Maximum channels allowed per build."
+        },
+        "allowElevatedPermissions": {
+          "type": "boolean",
+          "description": "Allow server owner to confirm elevated role permissions during /build."
+        }
+      }
     }
   }
 }

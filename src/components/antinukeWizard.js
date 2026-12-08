@@ -15,44 +15,42 @@ const theme = require('../core/theme');
 const ui = require('../core/ui');
 
 const PUNISHMENTS = ['ban', 'quarantine', 'kick'];
-const PUNISH_LABELS = { ban: '🔨 Ban', quarantine: '🔒 Quarantine (Strip Roles)', kick: '👢 Kick' };
+const PUNISH_LABELS = { ban: 'Ban', quarantine: 'Quarantine (Strip Roles)', kick: 'Kick' };
 
 function render(guild) {
   const c = A.cfg(guild.id);
   const an = c.antinuke;
-  const trusted = an.trusted?.length ? an.trusted.map((id) => `<@${id}>`).join(', ') : '*None (only Server Owner)*';
+  const trusted = an.trusted?.length ? an.trusted.map((id) => `<@${id}>`).join(', ') : 'None (Owner only)';
 
   const embed = ui.card({
-    icon: '🛡️',
-    title: 'Anti-Nuke Setup Wizard',
-    desc: 'Protect your server from rogue admins, mass channel/role deletions, mass bans/kicks, and unauthorized bot additions.',
+    title: 'Anti-Nuke Setup',
+    desc: 'Stop rogue admins from mass-deleting channels/roles, mass-banning, or adding unauthorized bots.',
     color: theme.get(guild.id).error,
     fields: [
-      { name: '⚡ Anti-Nuke Status', value: an.on ? '🟢 `Active`' : '🔴 `Disabled`', inline: true },
-      { name: '⚖️ Punishment', value: `\`${PUNISH_LABELS[an.punishment || 'ban']}\``, inline: true },
-      { name: '⏱️ Threshold', value: `\`${an.limit}\` actions in \`${an.window}s\``, inline: true },
-      { name: '🤖 Anti-Bot Add', value: an.antiBot !== false ? '🟢 `Blocking unknown bots`' : '⚪ `Off`', inline: true },
-      { name: '🚨 Panic Mode', value: c.panic ? '🔴 `LOCKED DOWN`' : '🟢 `Normal`', inline: true },
-      { name: '👑 Trusted Whitelist', value: trusted.slice(0, 1000), inline: false },
+      { name: 'Status', value: an.on ? 'Active' : 'Disabled', inline: true },
+      { name: 'Punishment', value: PUNISH_LABELS[an.punishment || 'ban'], inline: true },
+      { name: 'Threshold', value: `\`${an.limit}\` actions in \`${an.window}s\``, inline: true },
+      { name: 'Anti-Bot Add', value: an.antiBot !== false ? 'Blocking unknown bots' : 'Off', inline: true },
+      { name: 'Panic Mode', value: c.panic ? 'LOCKED DOWN' : 'Normal', inline: true },
+      { name: 'Trusted Whitelist', value: trusted.slice(0, 1000), inline: false },
     ],
-    hint: 'Select trusted admins below or use the buttons to configure Anti-Nuke.',
   });
 
   const userRow = new ActionRowBuilder().addComponents(
-    new UserSelectMenuBuilder().setCustomId('anwizard:trust').setPlaceholder('Add / Remove Trusted User (Whitelist)')
+    new UserSelectMenuBuilder().setCustomId('anwizard:trust').setPlaceholder('Add or remove a trusted admin')
   );
 
   const btnRow1 = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId('anwizard:toggle').setLabel(an.on ? 'Disable Anti-Nuke' : 'Enable Anti-Nuke').setEmoji('⚡').setStyle(an.on ? ButtonStyle.Danger : ButtonStyle.Success),
-    new ButtonBuilder().setCustomId('anwizard:punish').setLabel('Cycle Punishment').setEmoji('⚖️').setStyle(ButtonStyle.Primary),
-    new ButtonBuilder().setCustomId('anwizard:limits').setLabel('Set Threshold').setEmoji('⏱️').setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId('anwizard:antibot').setLabel(an.antiBot !== false ? 'Anti-Bot: ON' : 'Anti-Bot: OFF').setEmoji('🤖').setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId('anwizard:toggle').setLabel(an.on ? 'Disable Anti-Nuke' : 'Enable Anti-Nuke').setStyle(an.on ? ButtonStyle.Danger : ButtonStyle.Success),
+    new ButtonBuilder().setCustomId('anwizard:punish').setLabel('Cycle Punishment').setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId('anwizard:limits').setLabel('Set Threshold').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('anwizard:antibot').setLabel(an.antiBot !== false ? 'Anti-Bot: On' : 'Anti-Bot: Off').setStyle(ButtonStyle.Secondary)
   );
 
   const btnRow2 = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId('anwizard:preset').setLabel('Recommended Preset').setEmoji('✨').setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId('anwizard:panic').setLabel(c.panic ? 'Disable Panic Mode' : '🚨 PANIC MODE').setStyle(c.panic ? ButtonStyle.Success : ButtonStyle.Danger),
-    new ButtonBuilder().setCustomId('anwizard:to_am').setLabel('AutoMod Wizard').setEmoji('🛡️').setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId('anwizard:preset').setLabel('Recommended Preset').setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId('anwizard:panic').setLabel(c.panic ? 'Disable Panic Mode' : 'Panic Mode').setStyle(c.panic ? ButtonStyle.Success : ButtonStyle.Danger),
+    new ButtonBuilder().setCustomId('anwizard:to_am').setLabel('AutoMod Setup').setStyle(ButtonStyle.Secondary)
   );
 
   return { embeds: [embed], components: [userRow, btnRow1, btnRow2] };

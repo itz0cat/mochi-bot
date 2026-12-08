@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "roles": [
+    { "key": "staff", "name": "Support Team", "color": "#1FB5A0", "hoist": true, "mentionable": true, "permissions": ["ViewChannel", "SendMessages", "ManageMessages"] }
+  ],
+  "categories": [
+    {
+      "key": "help", "name": "Help & Guides",
+      "overwrites": [{ "target": "@everyone", "allow": ["ViewChannel"], "deny": ["SendMessages"] }],
+      "channels": [
+        { "key": "faq", "name": "faq", "type": "text" },
+        { "key": "tickets", "name": "create-ticket", "type": "text" }
+      ]
+    },
+    {
+      "key": "support", "name": "Active Tickets",
+      "overwrites": [{ "target": "@everyone", "deny": ["ViewChannel"] }],
+      "channels": []
+    },
+    {
+      "key": "staff_cat", "name": "Staff Area",
+      "overwrites": [
+        { "target": "@everyone", "deny": ["ViewChannel"] },
+        { "target": "role:staff", "allow": ["ViewChannel", "SendMessages"] }
+      ],
+      "channels": [
+        { "key": "ticket_logs", "name": "ticket-logs", "type": "text" },
+        { "key": "staff_chat", "name": "staff-chat", "type": "text" }
+      ]
+    }
+  ],
+  "messages": [
+    { "channel": "faq", "embed": { "title": "Frequently Asked Questions", "description": "Check here first, or open a ticket in #create-ticket.", "color": "#1FB5A0" } }
+  ],
+  "kat": {
+    "ticket": {
+      "staffRole": "{role:staff}",
+      "category": "{category:support}",
+      "panelChannel": "{channel:tickets}",
+      "logChannel": "{channel:ticket_logs}",
+      "formEnabled": true
+    }
+  }
+}

@@ -48,20 +48,18 @@ function render(guild, d) {
   if (d.voiceMinutes > 0) reqs.push(`Voice: **${d.voiceMinutes}m**`);
 
   const embed = ui.card({
-    icon: d.kind === 'drop' ? '⚡' : '🎉',
-    title: 'Events & Giveaway Wizard',
-    desc: 'Configure your giveaway or instant drop below, customize the embed, and launch it when ready.',
+    title: 'Giveaway Setup',
+    desc: 'Configure your giveaway or instant drop and launch when ready.',
     color: theme.get(guild.id).highlight,
     fields: [
-      { name: 'Type', value: d.kind === 'drop' ? '`⚡ Instant Drop`' : '`🎁 Timed Giveaway`', inline: true },
+      { name: 'Type', value: d.kind === 'drop' ? 'Instant Drop' : 'Timed Giveaway', inline: true },
       { name: 'Prize', value: `**${truncate(d.prize, 80)}**`, inline: true },
-      { name: 'Channel', value: d.channelId ? `<#${d.channelId}>` : '*Not set*', inline: true },
-      { name: 'Duration', value: d.kind === 'drop' ? '`10m (until claimed)`' : `\`${d.duration}\``, inline: true },
+      { name: 'Channel', value: d.channelId ? `<#${d.channelId}>` : 'Not set', inline: true },
+      { name: 'Duration', value: d.kind === 'drop' ? '10m (until claimed)' : `\`${d.duration}\``, inline: true },
       { name: 'Winners', value: d.kind === 'drop' ? '`1`' : `\`${d.winners}\``, inline: true },
-      { name: 'Custom Embed', value: d.embedCfg ? '`✅ Configured`' : '`Default`', inline: true },
-      { name: 'Requirements', value: reqs.join(' • ') || '*None*', inline: false },
+      { name: 'Custom Embed', value: d.embedCfg ? 'Configured' : 'Default', inline: true },
+      { name: 'Requirements', value: reqs.join(' | ') || 'None', inline: false },
     ],
-    hint: 'Tip: You can also upload a .json embed file directly via /giveaway start embed_file.',
   });
 
   const chRow = new ActionRowBuilder().addComponents(
@@ -74,19 +72,19 @@ function render(guild, d) {
   const roleRow = new ActionRowBuilder().addComponents(
     new RoleSelectMenuBuilder()
       .setCustomId('gwizard:role')
-      .setPlaceholder('Optional: select required role (or clear via Requirements)')
+      .setPlaceholder('Optional: select required role')
   );
 
   const btnRow1 = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId('gwizard:basics').setLabel('Prize & Time').setEmoji('✏️').setStyle(ButtonStyle.Primary),
-    new ButtonBuilder().setCustomId('gwizard:reqs').setLabel('Requirements').setEmoji('📋').setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId('gwizard:embed').setLabel('Custom Embed').setEmoji('🎨').setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId('gwizard:json').setLabel('Paste JSON').setEmoji('📄').setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId('gwizard:kind').setLabel(d.kind === 'drop' ? 'Mode: Drop' : 'Mode: Giveaway').setEmoji('⚡').setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId('gwizard:basics').setLabel('Prize & Time').setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId('gwizard:reqs').setLabel('Requirements').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('gwizard:embed').setLabel('Custom Embed').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('gwizard:json').setLabel('Paste JSON').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('gwizard:kind').setLabel(d.kind === 'drop' ? 'Mode: Drop' : 'Mode: Giveaway').setStyle(ButtonStyle.Secondary)
   );
 
   const btnRow2 = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId('gwizard:launch').setLabel('Launch Event').setEmoji('🚀').setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId('gwizard:launch').setLabel('Launch Event').setStyle(ButtonStyle.Success),
     new ButtonBuilder().setCustomId('gwizard:clearreq').setLabel('Clear Requirements').setStyle(ButtonStyle.Danger)
   );
 
