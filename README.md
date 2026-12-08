@@ -3,6 +3,14 @@
 217 commands: moderation, tickets, giveaways, invite tracker, automod and anti-nuke, roles and role panels,
 logs, highlights, config, utility and misc. Works with slash commands (`/ticket new`) and a prefix (`.ticket new`).
 
+## Previews
+
+![Mochi Discord /help embed preview](docs/screenshots/mochi-help-preview.png)
+
+![Mochi Discord /giveaway start embed preview](docs/screenshots/mochi-giveaway-preview.png)
+
+![Mochi Discord /warnings embed preview](docs/screenshots/mochi-moderation-preview.png)
+
 ## 1. Discord Developer Portal (one time)
 1. Create an application, add a Bot, copy the **token**. Copy the **Application ID** too.
 2. Bot tab > **Privileged Gateway Intents**: switch on **Server Members Intent** and **Message Content Intent**.
