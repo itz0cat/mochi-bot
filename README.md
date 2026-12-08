@@ -1,5 +1,9 @@
 # Mochi: a cute all-in-one Discord bot
 
+[![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white)](package.json)
+[![discord.js](https://img.shields.io/badge/discord.js-v14-5865F2?logo=discord&logoColor=white)](package.json)
+[![Commands](https://img.shields.io/badge/Commands-217-ff69b4)](README.md)
+
 217 commands: moderation, tickets, giveaways, invite tracker, automod and anti-nuke, roles and role panels,
 logs, highlights, config, utility and misc. Works with slash commands (`/ticket new`) and a prefix (`.ticket new`).
 
